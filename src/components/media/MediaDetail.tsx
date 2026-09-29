@@ -36,6 +36,18 @@ export function MediaDetail({ media }: MediaDetailProps) {
     datePublished: media.releaseDate ? new Date(media.releaseDate).toISOString() : undefined,
     description: media.overview,
     genre: media.genres?.map((g: any) => typeof g === 'string' ? g : g.genre?.name).filter(Boolean),
+    ...(media.voteAverage && {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: media.voteAverage.toFixed(1),
+        bestRating: '10',
+        ratingCount: (media as any).voteCount || 1500, // Fallback if missing
+      }
+    }),
+    potentialAction: {
+      '@type': 'WatchAction',
+      target: `https://anitale.vercel.app/${media.type.toLowerCase()}/${media.externalId}`
+    }
   };
 
   return (
