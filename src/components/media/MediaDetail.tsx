@@ -18,6 +18,7 @@ import { SimilarMedia } from './SimilarMedia';
 import { VideoPlayerWrapper } from './VideoPlayerWrapper';
 import { EpisodeSelector } from './EpisodeSelector';
 import { DiscoveryRows } from './DiscoveryRows';
+import { WatchProviders } from './WatchProviders';
 
 interface MediaDetailProps {
 
@@ -122,6 +123,10 @@ export function MediaDetail({ media }: MediaDetailProps) {
             <p className="leading-relaxed text-lg text-muted-foreground max-w-4xl">
               {media.overview || 'No synopsis available.'}
             </p>
+          </div>
+
+          <div className="py-2">
+            <WatchProviders providers={media.availability} title={media.title} />
           </div>
 
           {/* Styled Ratings Row */}

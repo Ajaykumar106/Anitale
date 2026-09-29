@@ -196,7 +196,7 @@ export class TMDBAdapter implements MetadataProvider {
   async getMediaDetails(externalId: string, type: MediaType): Promise<ProviderMediaDetails | null> {
     try {
       const endpoint = type === 'MOVIE' ? `/movie/${externalId}` : `/tv/${externalId}`;
-      const response = await this.fetchWithRetry(`${endpoint}?append_to_response=videos,credits`);
+      const response = await this.fetchWithRetry(`${endpoint}?append_to_response=videos,credits,watch/providers`);
       const data = await response.json();
 
       let trailerUrl = undefined;
@@ -219,6 +219,33 @@ export class TMDBAdapter implements MetadataProvider {
         profilePath: c.profile_path,
       })) || [];
 
+      const availability: ProviderAvailabilityData[] = [];
+      if (data['watch/providers']?.results) {
+        // Prefer US providers for general affiliates, fallback to IN if requested or combine
+        const regions = ['US', 'IN'];
+        regions.forEach(region => {
+          const regionData = data['watch/providers'].results[region];
+          if (regionData) {
+            ['flatrate', 'free', 'rent', 'buy'].forEach((type) => {
+              if (regionData[type]) {
+                regionData[type].forEach((provider: any) => {
+                  // Only add if not already added to avoid duplicates across regions
+                  if (!availability.find(a => a.providerName === provider.provider_name)) {
+                    availability.push({
+                      providerExternalId: provider.provider_id.toString(),
+                      providerName: provider.provider_name,
+                      logoPath: provider.logo_path,
+                      type: type === 'flatrate' ? 'STREAM' : type.toUpperCase() as any,
+                      region: region,
+                    });
+                  }
+                });
+              }
+            });
+          }
+        });
+      }
+
       return {
         externalId: data.id.toString(),
         type: type,
@@ -237,6 +264,7 @@ export class TMDBAdapter implements MetadataProvider {
         budget: data.budget,
         revenue: data.revenue,
         credits: { cast, crew },
+        availability,
         seasons: type !== 'MOVIE' && data.seasons ? data.seasons.map((s: any) => ({
           seasonNumber: s.season_number,
           name: s.name,
