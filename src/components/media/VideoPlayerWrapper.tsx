@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Server, Settings2, Loader2, Play, AudioLines, Subtitles, Settings } from 'lucide-react';
+import { Server, Settings2, Loader2, Play, AudioLines, Subtitles, Settings, Maximize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
@@ -66,7 +66,7 @@ export function VideoPlayerWrapper({ tmdbId, mediaId, type, season, episode, onN
 
   return (
     <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-700">
-      <div className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 group">
+      <div id="anitale-video-container" className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 group">
         
         {/* Minimalist Top Bar (Hidden by default, shows on hover) */}
         <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-black/80 to-transparent z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none flex justify-between items-start px-6 py-4">
@@ -116,6 +116,24 @@ export function VideoPlayerWrapper({ tmdbId, mediaId, type, season, episode, onN
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => {
+              const el = document.getElementById('anitale-video-container');
+              if (el) {
+                if (document.fullscreenElement) {
+                  document.exitFullscreen();
+                } else {
+                  el.requestFullscreen();
+                }
+              }
+            }}
+            className="bg-zinc-900 border-zinc-800 text-muted-foreground hover:text-white h-9 px-3 rounded-lg flex-none"
+          >
+            <Maximize className="w-4 h-4" />
+          </Button>
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:text-primary h-9 rounded-lg px-4 flex-1 sm:flex-none font-bold shadow-lg shadow-primary/5">
