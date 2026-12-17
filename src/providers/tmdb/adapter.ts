@@ -366,21 +366,39 @@ export class TMDBAdapter implements MetadataProvider {
 
   async getSimilar(externalId: string, type: MediaType): Promise<ProviderMediaResult[]> {
     try {
-      const endpoint = type === 'MOVIE' ? `/movie/${externalId}/similar` : `/tv/${externalId}/similar`;
-      const response = await this.fetchWithRetry(endpoint);
-      const data = await response.json();
-      const parsed = TMDBSearchResponseSchema.parse(data);
+      const baseEndpoint = type === 'MOVIE' ? `/movie/${externalId}` : `/tv/${externalId}`;
+      const [recRes, simRes] = await Promise.all([
+        this.fetchWithRetry(`${baseEndpoint}/recommendations`).catch(() => null),
+        this.fetchWithRetry(`${baseEndpoint}/similar`).catch(() => null),
+      ]);
 
-      return parsed.results
-        .filter(item => item.media_type !== 'person' && item.poster_path)
-        .map(item => ({
-          externalId: item.id.toString(),
-          type: type,
-          title: (item.title || item.name) ?? 'Unknown Title',
-          originalTitle: item.original_title,
-          posterPath: item.poster_path ?? undefined,
-          releaseDate: (item.release_date || item.first_air_date) ? new Date(item.release_date || item.first_air_date!) : undefined,
-        }));
+      const combined: any[] = [];
+      const seen = new Set<string>();
+
+      for (const res of [recRes, simRes]) {
+        if (!res || !res.ok) continue;
+        const data = await res.json();
+        const parsed = TMDBSearchResponseSchema.safeParse(data);
+        if (!parsed.success) continue;
+        for (const item of parsed.data.results) {
+          const key = String(item.id);
+          if (item.media_type !== 'person' && item.poster_path && !seen.has(key)) {
+            seen.add(key);
+            combined.push(item);
+          }
+        }
+      }
+
+      return combined.slice(0, 20).map((item) => ({
+        externalId: item.id.toString(),
+        type: type,
+        title: (item.title || item.name) ?? 'Unknown Title',
+        originalTitle: item.original_title,
+        posterPath: item.poster_path ?? undefined,
+        releaseDate: (item.release_date || item.first_air_date)
+          ? new Date(item.release_date || item.first_air_date!)
+          : undefined,
+      }));
     } catch (error) {
       console.error(`Failed to fetch similar for ${externalId}:`, error);
       return [];
