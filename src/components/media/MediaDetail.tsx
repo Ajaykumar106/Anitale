@@ -148,20 +148,34 @@ export function MediaDetail({ media }: MediaDetailProps) {
           </span>
         </nav>
 
-        {/* Theme-Aware Hero Summary Banner (White Theme & Dark Theme Friendly) */}
+        {/* Theme-Aware Hero Summary Banner (Poster Background on Mobile, Split Layout on Desktop) */}
         <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-border bg-card shadow-lg">
-          {media.backdropPath && (
-            <img
-              src={`https://image.tmdb.org/t/p/w1280${media.backdropPath}`}
-              alt={media.title}
-              className="absolute inset-0 w-full h-full object-cover opacity-15 dark:opacity-25 blur-[2px] scale-105"
-            />
+          {/* Mobile Poster Background / Desktop Backdrop Background */}
+          {(media.posterPath || media.backdropPath) && (
+            <>
+              {media.posterPath && (
+                <img
+                  src={`https://image.tmdb.org/t/p/w780${media.posterPath}`}
+                  alt=""
+                  aria-hidden="true"
+                  className="lg:hidden absolute inset-0 w-full h-full object-cover opacity-25 dark:opacity-35 blur-[1px] scale-105"
+                />
+              )}
+              {(media.backdropPath || media.posterPath) && (
+                <img
+                  src={`https://image.tmdb.org/t/p/w1280${media.backdropPath || media.posterPath}`}
+                  alt=""
+                  aria-hidden="true"
+                  className="hidden lg:block absolute inset-0 w-full h-full object-cover opacity-15 dark:opacity-25 blur-[2px] scale-105"
+                />
+              )}
+            </>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-background/70 dark:from-zinc-950 dark:via-zinc-950/85 dark:to-zinc-950/65" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-background/60 dark:from-zinc-950 dark:via-zinc-950/85 dark:to-zinc-950/55" />
 
-          <div className="relative z-10 p-4 sm:p-7 lg:p-10 flex flex-col lg:flex-row gap-6 sm:gap-8">
-            {/* Poster + Quick Actions */}
-            <div className="w-[155px] sm:w-[210px] lg:w-[240px] shrink-0 mx-auto lg:mx-0 flex flex-col gap-2.5 sm:gap-3">
+          <div className="relative z-10 p-4 sm:p-7 lg:p-10 flex flex-col lg:flex-row gap-5 sm:gap-8">
+            {/* Desktop Left Column: Tall Poster + Quick Actions */}
+            <div className="hidden lg:flex w-[240px] shrink-0 flex-col gap-3">
               <PosterImage
                 src={media.posterPath}
                 alt={media.title}
@@ -175,7 +189,7 @@ export function MediaDetail({ media }: MediaDetailProps) {
               <Link href="/match">
                 <Button
                   variant="outline"
-                  className="w-full gap-2 border-pink-500/30 bg-pink-500/10 text-pink-600 dark:text-pink-300 hover:bg-pink-500/20 text-xs sm:text-sm"
+                  className="w-full gap-2 border-pink-500/30 bg-pink-500/10 text-pink-600 dark:text-pink-300 hover:bg-pink-500/20 text-sm"
                 >
                   <Flame className="w-4 h-4" />
                   Match With Friends
@@ -183,25 +197,68 @@ export function MediaDetail({ media }: MediaDetailProps) {
               </Link>
             </div>
 
-            {/* Title, Ratings, Metadata & Overview */}
-            <div className="flex-1 space-y-5 sm:space-y-6 min-w-0">
-              <div className="space-y-2.5 text-center lg:text-left">
+            {/* Title, Compact Mobile Header, Ratings, Metadata & Overview */}
+            <div className="flex-1 space-y-4 sm:space-y-6 min-w-0">
+              {/* Compact Mobile Row: Mini Poster + Title (keeps mobile height short!) */}
+              <div className="flex lg:hidden items-center gap-3.5 text-left">
+                <div className="w-[72px] shrink-0">
+                  <PosterImage
+                    src={media.posterPath}
+                    alt={media.title}
+                    priority
+                    className="w-full rounded-xl shadow-md ring-1 ring-border"
+                  />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  {media.tagline && (
+                    <p className="text-[11px] uppercase tracking-wider font-semibold text-primary line-clamp-1">
+                      {media.tagline}
+                    </p>
+                  )}
+                  <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground leading-snug">
+                    {media.title}
+                  </h1>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{year}</span>
+                    <span>•</span>
+                    <span>{media.runtime ? `${Math.floor(media.runtime / 60)}h ${media.runtime % 60}m` : 'Runtime TBA'}</span>
+                    <span>•</span>
+                    <span>{languageLabel}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile Compact Action Row */}
+              <div className="grid grid-cols-2 gap-2 lg:hidden">
+                <WatchlistButton externalId={media.externalId} type={media.type as MediaType} />
+                <Link href="/match">
+                  <Button
+                    variant="outline"
+                    className="w-full gap-1.5 border-pink-500/30 bg-pink-500/10 text-pink-600 dark:text-pink-300 hover:bg-pink-500/20 text-xs"
+                  >
+                    <Flame className="w-3.5 h-3.5" />
+                    Match Friends
+                  </Button>
+                </Link>
+              </div>
+
+              {/* Desktop Title & Meta */}
+              <div className="hidden lg:block space-y-2.5 text-left">
                 {media.tagline && (
-                  <p className="text-xs sm:text-sm uppercase tracking-widest font-semibold text-primary">
+                  <p className="text-sm uppercase tracking-widest font-semibold text-primary">
                     {media.tagline}
                   </p>
                 )}
-                <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
+                <h1 className="text-4xl xl:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
                   {media.title}
                 </h1>
                 {media.originalTitle && media.originalTitle !== media.title && (
-                  <p className="text-xs sm:text-sm text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     Original Title: {media.originalTitle}
                   </p>
                 )}
 
-                {/* Meta Pills */}
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 text-xs sm:text-sm text-foreground pt-1">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-foreground pt-1">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-muted border border-border px-3 py-1 font-medium">
                     <Calendar className="w-3.5 h-3.5 text-primary" />
                     {year}
@@ -220,109 +277,123 @@ export function MediaDetail({ media }: MediaDetailProps) {
                     </span>
                   )}
                 </div>
-
-                {/* Genre Badges */}
-                {normalizedGenres.length > 0 && (
-                  <div className="flex flex-wrap justify-center lg:justify-start gap-1.5 pt-1">
-                    {normalizedGenres.map((genreName, idx) => (
-                      <Badge
-                        key={`${genreName}-${idx}`}
-                        variant="secondary"
-                        className="bg-card border border-border text-foreground"
-                      >
-                        {genreName}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
               </div>
+
+              {/* Genre Badges */}
+              {normalizedGenres.length > 0 && (
+                <div className="flex flex-wrap justify-start gap-1.5">
+                  {normalizedGenres.map((genreName, idx) => (
+                    <Badge
+                      key={`${genreName}-${idx}`}
+                      variant="secondary"
+                      className="bg-card/80 border border-border text-foreground text-[11px] sm:text-xs"
+                    >
+                      {genreName}
+                    </Badge>
+                  ))}
+                </div>
+              )}
 
               {/* Honest Ratings / Release Status Breakdown */}
               {isUnreleased ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 sm:p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
-                      <Hourglass className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                  <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 sm:p-4 flex items-center gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                      <Hourglass className="w-4 h-4 sm:w-5 sm:h-5 text-amber-600 dark:text-amber-400" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-base sm:text-lg font-extrabold text-foreground truncate">
+                      <div className="text-sm sm:text-lg font-extrabold text-foreground truncate">
                         Not Released Yet
                       </div>
-                      <div className="text-xs text-muted-foreground">
+                      <div className="text-[11px] sm:text-xs text-muted-foreground">
                         Release: {formattedReleaseDate}
                       </div>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-border bg-muted/60 p-3.5 sm:p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-card border border-border flex items-center justify-center shrink-0">
-                      <Star className="w-5 h-5 text-muted-foreground" />
+                  <div className="rounded-2xl border border-border bg-muted/60 p-3 sm:p-4 flex items-center gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-card border border-border flex items-center justify-center shrink-0">
+                      <Star className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-base sm:text-lg font-extrabold text-foreground">
+                      <div className="text-sm sm:text-lg font-extrabold text-foreground">
                         Awaiting Premiere
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Verified ratings open after release
+                      <div className="text-[11px] sm:text-xs text-muted-foreground">
+                        Ratings open after release
                       </div>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-3.5 sm:p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center shrink-0">
-                      <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                  <a
+                    href={`https://www.themoviedb.org/${media.type === 'MOVIE' ? 'movie' : 'tv'}/${media.externalId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/15 p-3 sm:p-4 flex items-center gap-3 transition-colors"
+                  >
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center shrink-0">
+                      <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-base sm:text-lg font-extrabold text-foreground">
-                        {media.popularity ? Math.round(media.popularity).toLocaleString() : 'High'}
+                      <div className="text-sm sm:text-lg font-extrabold text-foreground">
+                        {media.popularity ? Math.round(media.popularity).toLocaleString() : media.status || 'Scheduled'}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Pre-Release Interest Index
+                      <div className="text-[11px] sm:text-xs text-indigo-600 dark:text-indigo-300 font-medium">
+                        Verify on TMDB &rarr;
                       </div>
                     </div>
-                  </div>
+                  </a>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/10 p-3.5 sm:p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center shrink-0">
-                      <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                  <a
+                    href={`https://www.themoviedb.org/${media.type === 'MOVIE' ? 'movie' : 'tv'}/${media.externalId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="col-span-2 sm:col-span-1 rounded-2xl border border-yellow-500/30 bg-yellow-500/10 hover:bg-yellow-500/15 p-3 sm:p-4 flex items-center gap-3 transition-colors"
+                  >
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center shrink-0">
+                      <Star className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500 fill-yellow-500" />
                     </div>
-                    <div>
-                      <div className="text-lg sm:text-xl font-extrabold text-foreground">
+                    <div className="min-w-0">
+                      <div className="text-base sm:text-xl font-extrabold text-foreground">
                         {hasRealRatings && media.voteAverage
                           ? `${media.voteAverage.toFixed(1)} / 10`
                           : 'Not Rated Yet'}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        TMDB Score • {formatVoteCount(media.voteCount)}
+                      <div className="text-[11px] sm:text-xs text-muted-foreground">
+                        TMDB • {formatVoteCount(media.voteCount)} ↗
                       </div>
                     </div>
-                  </div>
+                  </a>
 
-                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 sm:p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
-                      <Users className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
+                      <Users className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400" />
                     </div>
-                    <div>
-                      <div className="text-lg sm:text-xl font-extrabold text-foreground">
+                    <div className="min-w-0">
+                      <div className="text-base sm:text-xl font-extrabold text-foreground">
                         {hasRealRatings && media.voteAverage
                           ? `${Math.round(media.voteAverage * 10)}%`
                           : '—'}
                       </div>
-                      <div className="text-xs text-muted-foreground">Audience Approval</div>
+                      <div className="text-[11px] sm:text-xs text-muted-foreground truncate">Approval</div>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-3.5 sm:p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center shrink-0">
-                      <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                  <div className="rounded-2xl border border-indigo-500/30 bg-indigo-500/10 p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3">
+                    <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center shrink-0">
+                      <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 dark:text-indigo-400" />
                     </div>
-                    <div>
-                      <div className="text-lg sm:text-xl font-extrabold text-foreground">
-                        {media.popularity ? Math.round(media.popularity).toLocaleString() : 'Trending'}
+                    <div className="min-w-0">
+                      <div className="text-base sm:text-xl font-extrabold text-foreground truncate">
+                        {media.popularity && media.popularity > 0
+                          ? Math.round(media.popularity).toLocaleString()
+                          : media.status || 'Released'}
                       </div>
-                      <div className="text-xs text-muted-foreground">Discovery Momentum</div>
+                      <div className="text-[11px] sm:text-xs text-muted-foreground truncate">
+                        {media.popularity && media.popularity > 0 ? 'Popularity' : 'Status'}
+                      </div>
                     </div>
                   </div>
                 </div>
