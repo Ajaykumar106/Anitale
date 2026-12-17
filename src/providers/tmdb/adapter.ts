@@ -26,7 +26,7 @@ export class TMDBAdapter implements MetadataProvider {
     this.apiKey = apiKey;
   }
 
-  private async fetchWithRetry(endpoint: string, options: RequestInit = {}, retries = 3): Promise<Response> {
+  private async fetchWithRetry(endpoint: string, options: RequestInit = {}, retries = 2): Promise<Response> {
     if (!this.apiKey || this.apiKey === 'dummy_key') {
       throw new Error('TMDB API key is not configured');
     }
@@ -36,7 +36,7 @@ export class TMDBAdapter implements MetadataProvider {
     for (let i = 0; i < retries; i++) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s fast timeout
         
         const separator = endpoint.includes('?') ? '&' : '?';
         const response = await fetch(`${this.baseUrl}${endpoint}${separator}api_key=${this.apiKey}`, {

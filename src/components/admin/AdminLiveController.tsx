@@ -63,6 +63,17 @@ export function AdminLiveController({
 
   return (
     <div className="space-y-8">
+      {/* Storage Capacity & Hosting Guide */}
+      <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-4 text-xs sm:text-sm space-y-1.5">
+        <div className="font-bold text-foreground">Video Upload &amp; Storage Capacity Guide</div>
+        <p className="text-muted-foreground">
+          • <strong>Neon Free Object Storage:</strong> <strong>5 GB</strong> total per project (max <strong>5 GiB</strong> single upload / <strong>10 GiB</strong> multipart via S3 API, or 100 MiB via CLI) — best for ~2–4 compressed 720p/1080p movies at a time.
+        </p>
+        <p className="text-muted-foreground">
+          • <strong>For Larger Movie Libraries:</strong> Use <strong>Cloudflare R2</strong> (10 GB free + 0 egress bandwidth fee) or <strong>Bunny.net Stream</strong> (~$0.01/GB) and paste the `.mp4` / `.m3u8` URL below.
+        </p>
+      </div>
+
       <div className="flex flex-wrap gap-2">
         {channels.map((ch) => (
           <button

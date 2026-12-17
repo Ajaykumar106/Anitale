@@ -23,6 +23,9 @@ import {
   Coffee,
   Flag,
   ExternalLink,
+  Maximize,
+  Moon,
+  Play,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -114,6 +117,8 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
   const [channels, setChannels] = useState<LiveChannel[]>(LIVE_CHANNELS);
   const [activeChannelId, setActiveChannelId] = useState<string>(LIVE_CHANNELS[0].id);
   const [hasPass, setHasPass] = useState(false);
+  const [theatreLightsOff, setTheatreLightsOff] = useState(false);
+  const [demoStreamActive, setDemoStreamActive] = useState(false);
   const [previewMode, setPreviewMode] = useState<'AUTO' | 'BREAK' | 'ENDED'>('AUTO');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [demands, setDemands] = useState<DemandRequest[]>(INITIAL_DEMANDS);
@@ -193,13 +198,37 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
     }
   };
 
-  const activeUrl = activeChannel.streamEmbedUrl || '';
+  const activeUrl =
+    activeChannel.streamEmbedUrl ||
+    (demoStreamActive
+      ? 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+      : '');
   const isLocked = activeChannel.subscriberOnly && !hasPass;
 
+  const toggleTheatreFullscreen = () => {
+    const el = document.getElementById('anitale-cinema-theatre');
+    if (el) {
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      } else {
+        el.requestFullscreen().catch(() => {});
+      }
+    }
+  };
+
   return (
-    <div className="space-y-8">
-      {/* Channel Selector Pills + Schedule Preview States */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-8 relative">
+      {/* Cinema Lights-Off Dimmer Backdrop */}
+      {theatreLightsOff && (
+        <div
+          onClick={() => setTheatreLightsOff(false)}
+          className="fixed inset-0 z-40 bg-black/90 backdrop-blur-sm transition-opacity duration-300"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Channel Selector Pills + Theatre Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 relative z-50">
         <div className="flex flex-wrap gap-2">
           {channels.map((ch) => (
             <button
@@ -249,6 +278,31 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
 
           <Button
             type="button"
+            variant={demoStreamActive ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => {
+              setPreviewMode('AUTO');
+              setDemoStreamActive((v) => !v);
+            }}
+            className="gap-1.5 rounded-xl text-xs font-bold"
+          >
+            <Play className="w-3.5 h-3.5" />
+            {demoStreamActive ? 'Stop Demo' : 'Test Cinema'}
+          </Button>
+
+          <Button
+            type="button"
+            variant={theatreLightsOff ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setTheatreLightsOff((v) => !v)}
+            className="gap-1.5 rounded-xl text-xs font-bold"
+          >
+            <Moon className="w-3.5 h-3.5" />
+            {theatreLightsOff ? 'Lights On' : 'Lights Off'}
+          </Button>
+
+          <Button
+            type="button"
             variant={hasPass ? 'default' : 'outline'}
             size="sm"
             onClick={() => setHasPass((v) => !v)}
@@ -267,7 +321,15 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
       </div>
 
       {/* Main Live Cinema Banner & Timed Broadcast Stage */}
-      <div className="rounded-3xl overflow-hidden border border-border bg-zinc-950 shadow-2xl">
+      <div
+        id="anitale-cinema-theatre"
+        className={cn(
+          'rounded-3xl overflow-hidden border bg-zinc-950 transition-all duration-500 relative z-50',
+          theatreLightsOff
+            ? 'border-red-500/40 shadow-[0_0_100px_rgba(239,68,68,0.22)] ring-1 ring-white/15'
+            : 'border-border shadow-2xl'
+        )}
+      >
         <div className="relative aspect-video w-full flex items-center justify-center overflow-hidden">
           {isLocked ? (
             <>
@@ -422,6 +484,15 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
               <Volume2 className="w-4 h-4" />
               {activeChannel.audio} • {activeChannel.quality}
             </span>
+            <button
+              type="button"
+              onClick={toggleTheatreFullscreen}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-background hover:bg-accent text-foreground font-semibold transition-colors"
+              title="Fullscreen Cinema"
+            >
+              <Maximize className="w-3.5 h-3.5" />
+              Fullscreen
+            </button>
           </div>
         </div>
       </div>
