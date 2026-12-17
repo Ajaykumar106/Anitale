@@ -30,7 +30,10 @@ export default function LoginPage() {
       if (res?.error) {
         setError('Invalid email or password');
       } else {
-        router.push('/');
+        const params = new URLSearchParams(window.location.search);
+        const callbackUrl = params.get('callbackUrl');
+        const safeTarget = callbackUrl && callbackUrl.startsWith('/') ? callbackUrl : '/';
+        router.push(safeTarget);
         router.refresh();
       }
     } catch (err) {

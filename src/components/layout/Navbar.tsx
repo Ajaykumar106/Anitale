@@ -53,6 +53,11 @@ export async function Navbar() {
           <nav className="hidden md:flex items-center space-x-3 ml-1">
             {session?.user ? (
               <>
+                {(session.user.role === 'ADMIN' || session.user.role === 'SUPER_ADMIN' || session.user.role === 'MODERATOR') && (
+                  <Link href="/admin/live" className="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 border border-red-500/30 hover:bg-red-500/25 transition-colors">
+                    Admin
+                  </Link>
+                )}
                 <NotificationBell />
                 <Link href="/watchlist" className="text-sm font-medium transition-colors hover:text-foreground/80">Watchlist</Link>
                 <Link href="/profile" className="text-sm font-medium transition-colors hover:text-foreground/80">Profile</Link>
