@@ -1,31 +1,56 @@
 import { MetadataRoute } from 'next';
 import { getTrendingMedia } from '@/services/media/trending';
 import { MediaType } from '@prisma/client';
+import { EDITORIAL_GUIDES } from '@/data/guides';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://anitale.vercel.app';
 
-  // Static routes
-  const routes: MetadataRoute.Sitemap = ['', '/movie', '/show', '/anime', '/news'].map((route) => ({
+  // Static & Hub routes
+  const routes: MetadataRoute.Sitemap = [
+    '',
+    '/guides',
+    '/live',
+    '/premium',
+    '/match',
+    '/movie',
+    '/show',
+    '/anime',
+    '/about',
+    '/privacy',
+    '/terms',
+  ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
     changeFrequency: 'daily',
-    priority: route === '' ? 1 : 0.8,
+    priority: route === '' || route === '/guides' ? 1 : 0.8,
   }));
 
+  // Editorial SEO Guides
+  EDITORIAL_GUIDES.forEach((guide) => {
+    routes.push({
+      url: `${baseUrl}/guides/${guide.slug}`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    });
+  });
+
   try {
-    // Fetch trending data to build dynamic sitemap for top movies and shows
     const [trendingMovies, trendingShows, trendingAnime] = await Promise.all([
       getTrendingMedia(MediaType.MOVIE).catch(() => []),
       getTrendingMedia(MediaType.SERIES).catch(() => []),
-      getTrendingMedia(MediaType.ANIME).catch(() => [])
+      getTrendingMedia(MediaType.ANIME).catch(() => []),
     ]);
 
     const addToSitemap = (items: any[], pathPrefix: string) => {
-      items.forEach(item => {
+      items.forEach((item) => {
         if (item.externalId) {
+          const slug = item.title
+            ? `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${item.externalId}`
+            : item.externalId;
           routes.push({
-            url: `${baseUrl}/${pathPrefix}/${item.externalId}`,
+            url: `${baseUrl}/${pathPrefix}/${slug}`,
             lastModified: new Date(),
             changeFrequency: 'weekly',
             priority: 0.6,
@@ -38,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     addToSitemap(trendingShows, 'show');
     addToSitemap(trendingAnime, 'anime');
   } catch (error) {
-    console.error("Error generating dynamic sitemap:", error);
+    console.error('Error generating dynamic sitemap:', error);
   }
 
   return routes;

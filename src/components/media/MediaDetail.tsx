@@ -8,25 +8,63 @@ import { SectionHeader } from './SectionHeader';
 import { WatchlistButton } from './WatchlistButton';
 import { FollowReleaseButton } from '@/components/releases/FollowReleaseButton';
 import { ReviewForm } from '../community/ReviewForm';
-import { MediaRow } from './MediaRow';
 import { MediaReviews } from '../community/MediaReviews';
 import { Suspense } from 'react';
-import { ShareButton } from './ShareButton';
 import { LiveDiscussion } from './LiveDiscussion';
-import { Play, Plus, Search, Star, Share } from 'lucide-react';
+import {
+  Star,
+  BookOpen,
+  Calendar,
+  Clock,
+  Globe,
+  TrendingUp,
+  Users,
+  Flame,
+  ArrowRight,
+  Film,
+} from 'lucide-react';
 import { SimilarMedia } from './SimilarMedia';
 import { VideoPlayerWrapper } from './VideoPlayerWrapper';
 import { EpisodeSelector } from './EpisodeSelector';
 import { DiscoveryRows } from './DiscoveryRows';
 import { WatchProviders } from './WatchProviders';
+import { findRelatedGuide } from '@/data/guides';
 
 interface MediaDetailProps {
-
   media: ProviderMediaDetails;
 }
 
+const LANGUAGE_LABELS: Record<string, string> = {
+  en: 'English',
+  hi: 'Hindi',
+  ja: 'Japanese',
+  ko: 'Korean',
+  es: 'Spanish',
+  fr: 'French',
+  ta: 'Tamil',
+  te: 'Telugu',
+  zh: 'Chinese',
+};
+
+function formatVoteCount(count?: number) {
+  if (!count || count <= 0) return 'New Release';
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}K votes`;
+  return `${count} votes`;
+}
+
 export function MediaDetail({ media }: MediaDetailProps) {
-  const year = media.releaseDate ? new Date(media.releaseDate).getFullYear() : 'Unknown Year';
+  const year = media.releaseDate ? new Date(media.releaseDate).getFullYear() : 'TBA';
+  const relatedGuide = findRelatedGuide(media.title);
+  const langCode = media.originalLanguage?.toLowerCase();
+  const languageLabel = langCode
+    ? LANGUAGE_LABELS[langCode] || langCode.toUpperCase()
+    : 'Multilingual';
+
+  const director = media.credits?.crew?.find((c) => c.job === 'Director')?.name;
+  const writers = media.credits?.crew
+    ?.filter((c) => c.job === 'Writer' || c.job === 'Screenplay' || c.job === 'Executive Producer')
+    .slice(0, 3)
+    .map((c) => c.name);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -35,285 +73,382 @@ export function MediaDetail({ media }: MediaDetailProps) {
     image: media.posterPath ? `https://image.tmdb.org/t/p/w500${media.posterPath}` : undefined,
     datePublished: media.releaseDate ? new Date(media.releaseDate).toISOString() : undefined,
     description: media.overview,
-    genre: media.genres?.map((g: any) => typeof g === 'string' ? g : g.genre?.name).filter(Boolean),
-    ...(media.voteAverage && {
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: media.voteAverage.toFixed(1),
-        bestRating: '10',
-        ratingCount: (media as any).voteCount || 1500, // Fallback if missing
-      }
-    }),
-    potentialAction: {
-      '@type': 'WatchAction',
-      target: `https://anitale.vercel.app/${media.type.toLowerCase()}/${media.externalId}`
-    }
+    genre: media.genres?.map((g: any) => (typeof g === 'string' ? g : g.genre?.name)).filter(Boolean),
+    ...(media.voteAverage && media.voteAverage > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: media.voteAverage.toFixed(1),
+            bestRating: '10',
+            ratingCount: media.voteCount || 100,
+          },
+        }
+      : {}),
   };
 
+  const routeType = media.type === 'MOVIE' ? 'movie' : media.type === 'SERIES' ? 'show' : 'anime';
+
   return (
-    <div className="flex flex-col gap-8 pb-12">
+    <div className="flex flex-col gap-8 pb-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
-    <div className="w-full px-4 md:px-12 lg:px-16 py-8 flex flex-col space-y-12">
-      {/* Breadcrumbs */}
-      <nav aria-label="Breadcrumb" className="text-sm text-muted-foreground flex items-center space-x-2">
-        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
-        <span>/</span>
-        <Link 
-          href={media.type === 'MOVIE' ? '/movie' : media.type === 'SERIES' ? '/show' : '/anime'} 
-          className="hover:text-foreground transition-colors"
-        >
-          {media.type === 'MOVIE' ? 'Movies' : media.type === 'SERIES' ? 'Series' : 'Anime'}
-        </Link>
-        <span>/</span>
-        <span className="text-foreground font-medium" aria-current="page">{media.title}</span>
-      </nav>
 
-      {/* Video Player & Episode Selector */}
-      {media.type !== 'MOVIE' && media.seasons && media.seasons.length > 0 ? (
-        <EpisodeSelector mediaId={(media as any).id} tmdbId={media.externalId} type={media.type as 'SERIES' | 'ANIME'} seasons={media.seasons} />
-      ) : (
-        <VideoPlayerWrapper mediaId={(media as any).id} tmdbId={media.externalId} type={media.type as 'MOVIE' | 'SERIES' | 'ANIME'} />
-      )}
+      <div className="w-full max-w-7xl mx-auto px-4 md:px-8 lg:px-12 py-6 flex flex-col space-y-10">
+        {/* Breadcrumbs */}
+        <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-muted-foreground flex items-center flex-wrap gap-2">
+          <Link href="/" className="hover:text-foreground transition-colors">
+            Home
+          </Link>
+          <span>/</span>
+          <Link href={`/${routeType}`} className="hover:text-foreground transition-colors">
+            {media.type === 'MOVIE' ? 'Movies' : media.type === 'SERIES' ? 'Series' : 'Anime'}
+          </Link>
+          <span>/</span>
+          <span className="text-foreground font-medium truncate" aria-current="page">
+            {media.title}
+          </span>
+        </nav>
 
-      {/* Hero Section */}
-      <div className="flex flex-col lg:flex-row gap-8">
-        
-        {/* Left Column: Poster & Quick Actions */}
-        <div className="w-[200px] sm:w-[250px] md:w-[300px] shrink-0 mx-auto lg:mx-0 flex flex-col gap-4">
-          <PosterImage
-            src={media.posterPath}
-            alt={media.title}
-            priority
-            className="w-full rounded-xl shadow-2xl"
-          />
-          <div className="flex flex-col gap-2">
-            <WatchlistButton externalId={media.externalId} type={media.type as MediaType} />
-            {/* Only render if we have a valid internal DB id */}
-            {(media as any).id && (
-              <FollowReleaseButton mediaId={(media as any).id} />
-            )}
-            <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer">
-              <Button variant="default" className="w-full gap-2 bg-green-600 hover:bg-green-700 text-white shadow-lg shadow-green-900/20">
-                Host Watch Party (Live 🍿)
-              </Button>
-            </a>
-          </div>
-        </div>
-        
-        {/* Middle Column: Title, Synopsis, Cast */}
-        <div className="flex-1 space-y-6">
-          <div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tighter mb-2 drop-shadow-sm">
-              {media.title}
-            </h1>
-            <div className="flex items-center gap-3 text-muted-foreground font-medium text-lg mb-6">
-              <span>{year}</span>
-              <span>•</span>
-              <span>{media.runtime ? `${Math.floor(media.runtime / 60)}h ${media.runtime % 60}m` : 'Unknown runtime'}</span>
-              <span>•</span>
-              <span className="border border-white/20 px-2 py-0.5 rounded text-sm tracking-widest text-white/80">{media.status === 'Released' ? 'R' : media.status || 'R'}</span>
-              <span className="border border-white/20 px-2 py-0.5 rounded text-sm tracking-widest text-white/80">TC</span>
-              {media.voteAverage && (
-                <div className="flex items-center gap-1 text-yellow-500">
-                  <Star className="w-4 h-4 fill-yellow-500" />
-                  <span className="text-white/90 font-bold">{media.voteAverage.toFixed(1)}</span>
+        {/* Hero Summary Banner */}
+        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-zinc-950 shadow-2xl">
+          {media.backdropPath && (
+            <img
+              src={`https://image.tmdb.org/t/p/w1280${media.backdropPath}`}
+              alt={media.title}
+              className="absolute inset-0 w-full h-full object-cover opacity-25 blur-[2px] scale-105"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-zinc-950/60" />
+
+          <div className="relative z-10 p-6 sm:p-8 lg:p-10 flex flex-col lg:flex-row gap-8">
+            {/* Poster + Quick Actions */}
+            <div className="w-[180px] sm:w-[220px] lg:w-[250px] shrink-0 mx-auto lg:mx-0 flex flex-col gap-3">
+              <PosterImage
+                src={media.posterPath}
+                alt={media.title}
+                priority
+                className="w-full rounded-2xl shadow-2xl ring-1 ring-white/15"
+              />
+              <WatchlistButton externalId={media.externalId} type={media.type as MediaType} />
+              {(media as any).id && (media as any).id !== 'temp-id' && (
+                <FollowReleaseButton mediaId={(media as any).id} />
+              )}
+              <Link href="/match">
+                <Button
+                  variant="outline"
+                  className="w-full gap-2 border-pink-500/30 bg-pink-500/10 text-pink-200 hover:bg-pink-500/20"
+                >
+                  <Flame className="w-4 h-4" />
+                  Match With Friends
+                </Button>
+              </Link>
+            </div>
+
+            {/* Title, Ratings, Metadata & Overview */}
+            <div className="flex-1 space-y-6">
+              <div className="space-y-3">
+                {media.tagline && (
+                  <p className="text-xs sm:text-sm uppercase tracking-widest font-semibold text-primary">
+                    {media.tagline}
+                  </p>
+                )}
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
+                  {media.title}
+                </h1>
+                {media.originalTitle && media.originalTitle !== media.title && (
+                  <p className="text-sm text-zinc-400">Original Title: {media.originalTitle}</p>
+                )}
+
+                {/* Meta Pills */}
+                <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-zinc-200 pt-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-medium">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
+                    {year}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-medium">
+                    <Clock className="w-3.5 h-3.5 text-primary" />
+                    {media.runtime ? `${Math.floor(media.runtime / 60)}h ${media.runtime % 60}m` : 'Episode runtime varies'}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-medium">
+                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    {languageLabel}
+                  </span>
+                  {media.status && (
+                    <span className="rounded-full border border-white/15 bg-black/40 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                      {media.status}
+                    </span>
+                  )}
                 </div>
+
+                {/* Genre Badges */}
+                {media.genres && media.genres.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {media.genres.map((g: any, idx: number) => {
+                      const genreName = typeof g === 'string' ? g : g.genre?.name;
+                      if (!genreName) return null;
+                      return (
+                        <Badge
+                          key={`${genreName}-${idx}`}
+                          variant="secondary"
+                          className="bg-zinc-900/90 border border-white/10 text-zinc-200"
+                        >
+                          {genreName}
+                        </Badge>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Honest Ratings Breakdown */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl border border-yellow-500/25 bg-yellow-500/10 p-4 flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-yellow-500/20 flex items-center justify-center shrink-0">
+                    <Star className="w-6 h-6 text-yellow-400 fill-yellow-400" />
+                  </div>
+                  <div>
+                    <div className="text-xl font-extrabold text-white">
+                      {media.voteAverage && media.voteAverage > 0
+                        ? `${media.voteAverage.toFixed(1)} / 10`
+                        : 'Not Rated'}
+                    </div>
+                    <div className="text-xs text-yellow-200/80">
+                      TMDB Score • {formatVoteCount(media.voteCount)}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
+                    <Users className="w-6 h-6 text-emerald-400" />
+                  </div>
+                  <div>
+                    <div className="text-xl font-extrabold text-white">
+                      {media.voteAverage && media.voteAverage > 0
+                        ? `${Math.round(media.voteAverage * 10)}%`
+                        : '—'}
+                    </div>
+                    <div className="text-xs text-emerald-200/80">Audience Approval</div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-indigo-500/25 bg-indigo-500/10 p-4 flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-indigo-500/20 flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-6 h-6 text-indigo-400" />
+                  </div>
+                  <div>
+                    <div className="text-xl font-extrabold text-white">
+                      {media.popularity ? Math.round(media.popularity).toLocaleString() : 'Trending'}
+                    </div>
+                    <div className="text-xs text-indigo-200/80">Discovery Momentum</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Synopsis & Key Crew */}
+              <div className="space-y-3">
+                <p className="leading-relaxed text-sm sm:text-base text-zinc-200 max-w-4xl">
+                  {media.overview || 'No synopsis available yet.'}
+                </p>
+
+                <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm pt-1">
+                  {director && (
+                    <div>
+                      <span className="text-muted-foreground">Director: </span>
+                      <Link
+                        href={`/search?q=${encodeURIComponent(director)}`}
+                        className="font-semibold text-white hover:text-primary transition-colors"
+                      >
+                        {director}
+                      </Link>
+                    </div>
+                  )}
+                  {writers && writers.length > 0 && (
+                    <div>
+                      <span className="text-muted-foreground">Key Crew: </span>
+                      <span className="font-medium text-zinc-200">{writers.join(', ')}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Related Deep Guide Callout */}
+              {relatedGuide && (
+                <Link
+                  href={`/guides/${relatedGuide.slug}`}
+                  className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary/35 bg-primary/10 hover:bg-primary/15 p-4 transition-all"
+                >
+                  <div className="flex items-start gap-3">
+                    <BookOpen className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                    <div>
+                      <div className="text-xs font-bold uppercase tracking-wider text-primary">
+                        Anitale Deep Guide • {relatedGuide.category}
+                      </div>
+                      <div className="text-sm font-bold text-white group-hover:text-primary transition-colors">
+                        {relatedGuide.title}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-primary shrink-0">
+                    Read Guide <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </Link>
               )}
             </div>
           </div>
+        </section>
 
-          <div className="space-y-3">
-            {media.credits && media.credits.crew.find(c => c.job === 'Director') && (
-              <div className="text-lg">
-                <span className="text-muted-foreground">Director: </span>
-                <span className="font-semibold text-white/90">{media.credits.crew.find(c => c.job === 'Director')?.name}</span>
-              </div>
-            )}
-            <p className="leading-relaxed text-lg text-muted-foreground max-w-4xl">
-              {media.overview || 'No synopsis available.'}
-            </p>
+        {/* Where to Watch (Verified Regional OTT & VPN Helper) */}
+        <WatchProviders
+          providers={media.availability}
+          watchLinks={media.watchLinks}
+          title={media.title}
+        />
+
+        {/* Official Trailer & Episode Guide Stage */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2.5">
+            <Film className="w-5 h-5 text-primary" />
+            <h2 className="text-2xl font-bold text-foreground">
+              {media.type !== 'MOVIE' && media.seasons && media.seasons.length > 0
+                ? 'Official Preview & Episode Guide'
+                : 'Official Trailer & Preview'}
+            </h2>
           </div>
 
-          <div className="py-2">
-            <WatchProviders providers={media.availability} title={media.title} />
-          </div>
+          {media.type !== 'MOVIE' && media.seasons && media.seasons.length > 0 ? (
+            <EpisodeSelector
+              mediaId={(media as any).id}
+              tmdbId={media.externalId}
+              type={media.type as 'SERIES' | 'ANIME'}
+              title={media.title}
+              backdropPath={media.backdropPath}
+              trailerUrl={media.trailerUrl}
+              guideSlug={relatedGuide?.slug}
+              seasons={media.seasons}
+            />
+          ) : (
+            <VideoPlayerWrapper
+              mediaId={(media as any).id}
+              tmdbId={media.externalId}
+              type={media.type as 'MOVIE' | 'SERIES' | 'ANIME'}
+              title={media.title}
+              backdropPath={media.backdropPath}
+              trailerUrl={media.trailerUrl}
+              guideSlug={relatedGuide?.slug}
+            />
+          )}
+        </section>
 
-          {/* Styled Ratings Row */}
-          <div className="flex flex-wrap items-center gap-6 py-4">
-            {media.voteAverage ? (
-              <>
-                <div className="flex items-center gap-2">
-                  <span className="bg-[#f5c518] text-black font-extrabold px-2 py-0.5 rounded text-sm tracking-tighter">IMDb</span>
-                  <span className="text-xl font-bold text-white">{(media.voteAverage).toFixed(1)}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-green-500 font-extrabold text-xl">🍅</span>
-                  <span className="text-xl font-bold text-white">{Math.round(media.voteAverage * 10)}%</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-red-500 font-extrabold text-xl">🍿</span>
-                  <span className="text-xl font-bold text-white">{Math.round(media.voteAverage * 10) - 15 > 0 ? Math.round(media.voteAverage * 10) - 15 : 60}%</span>
-                </div>
-                <span className="text-xl font-bold text-white">TC</span>
-              </>
-            ) : null}
-          </div>
-
-          {/* Glassmorphic Stats Card */}
-          <div className="w-full max-w-xl bg-white/[0.03] backdrop-blur-3xl border border-white/10 rounded-2xl p-6 shadow-2xl flex flex-col gap-4">
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Runtime</span>
-              <span className="text-white/90 font-medium">{media.runtime ? `${Math.floor(media.runtime / 60)}h ${media.runtime % 60}m` : 'N/A'}</span>
-            </div>
-            <div className="w-full h-px bg-white/5" />
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Language</span>
-              <span className="text-white/90 font-medium">EN</span>
-            </div>
-            <div className="w-full h-px bg-white/5" />
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Release Date</span>
-              <span className="text-white/90 font-medium">
-                {media.releaseDate ? new Date(media.releaseDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Unknown'}
+        {/* Full Cast & Characters Carousel */}
+        {media.credits && media.credits.cast.length > 0 && (
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold text-foreground">Top Cast &amp; Characters</h2>
+              <span className="text-xs text-muted-foreground">
+                Click any actor to explore more titles
               </span>
             </div>
-            <div className="w-full h-px bg-white/5" />
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Budget</span>
-              <span className="text-white/90 font-medium">{media.budget && media.budget > 0 ? `$${media.budget.toLocaleString()}` : 'N/A'}</span>
-            </div>
-            <div className="w-full h-px bg-white/5" />
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-muted-foreground">Revenue</span>
-              <span className="text-white/90 font-medium">{media.revenue && media.revenue > 0 ? `$${media.revenue.toLocaleString()}` : 'N/A'}</span>
-            </div>
-          </div>
 
-          {/* Cast Carousel */}
-          {media.credits && (media.credits.cast.length > 0) && (
-            <div className="pt-8">
-              <h3 className="text-2xl font-bold text-white mb-6">Cast</h3>
-              <div className="flex overflow-x-auto gap-8 pb-4 scrollbar-hide snap-x">
-                {media.credits.cast.slice(0, 10).map((person, idx) => (
-                  <div key={`cast-${idx}`} className="flex flex-col items-center text-center space-y-3 w-[100px] flex-shrink-0 snap-start group cursor-pointer active:scale-95 transition-transform">
-                    <div className="w-24 h-24 rounded-full overflow-hidden bg-zinc-900 shadow-xl border-2 border-transparent group-hover:border-primary/50 transition-colors duration-300">
-                      {person.profilePath ? (
-                        <img src={`https://image.tmdb.org/t/p/w185${person.profilePath}`} alt={person.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs bg-zinc-800">N/A</div>
-                      )}
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+              {media.credits.cast.slice(0, 12).map((person, idx) => (
+                <Link
+                  key={`cast-${person.name}-${idx}`}
+                  href={`/search?q=${encodeURIComponent(person.name)}`}
+                  className="group rounded-2xl border border-border bg-card hover:border-primary/50 overflow-hidden transition-all shadow-xs"
+                >
+                  <div className="aspect-[3/4] w-full bg-muted overflow-hidden">
+                    {person.profilePath ? (
+                      <img
+                        src={`https://image.tmdb.org/t/p/w300${person.profilePath}`}
+                        alt={person.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
+                        No Photo
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-3 space-y-0.5">
+                    <div className="font-bold text-xs sm:text-sm text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+                      {person.name}
                     </div>
-                    <div>
-                      <div className="font-medium text-sm leading-tight line-clamp-1 text-white/90 group-hover:text-primary transition-colors">{person.name}</div>
-                      <div className="text-[11px] text-muted-foreground mt-1 line-clamp-2 leading-tight hidden">{person.character}</div>
+                    <div className="text-[11px] text-muted-foreground line-clamp-1">
+                      {person.character || 'Featured Role'}
                     </div>
                   </div>
-                ))}
-              </div>
+                </Link>
+              ))}
             </div>
-          )}
-        </div>
-      </div>
+          </section>
+        )}
 
-      {/* Availability Section */}
-      <section>
-        <SectionHeader title="Available on OTT Platforms" className="px-0 md:px-0 lg:px-0" />
-        {media.availability && media.availability.length > 0 ? (
-          <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide">
-            {media.availability.map((provider: any, idx: number) => (
-              <div key={`${provider.providerExternalId}-${idx}`} className="flex flex-col items-center flex-shrink-0 w-24">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl md:rounded-3xl overflow-hidden shadow-[0_0_15px_rgba(255,255,255,0.1)] border border-white/10 bg-zinc-900 flex items-center justify-center p-0.5 hover:scale-105 transition-transform duration-300">
-                  {provider.logoPath ? (
-                    <img src={`https://image.tmdb.org/t/p/w154${provider.logoPath}`} alt={provider.providerName} className="w-full h-full object-cover rounded-xl md:rounded-[22px]" />
-                  ) : (
-                    <span className="text-xs text-center font-bold text-muted-foreground p-2">{provider.providerName}</span>
-                  )}
-                </div>
-                <div className="mt-2 text-center">
-                  <Badge variant="outline" className="text-[10px] uppercase tracking-wider bg-zinc-900/50 border-white/10">{provider.type}</Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col space-y-4">
-            <p className="text-muted-foreground italic">No official streaming platforms found. Search the web instead:</p>
-            <div className="flex flex-wrap gap-4">
-              <a href={`https://t.me/search?q=${encodeURIComponent(media.title + ' episodes')}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="gap-2 border-[#0088cc] text-[#0088cc] hover:bg-[#0088cc] hover:text-white">
-                  <Search className="w-4 h-4" /> Telegram Search
-                </Button>
-              </a>
-              <a href={`https://duckduckgo.com/?q=${encodeURIComponent('Watch ' + media.title + ' free high quality streaming online')}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="gap-2">
-                  <Search className="w-4 h-4" /> Web Search
-                </Button>
-              </a>
-              <a href={`https://www.google.com/search?q=${encodeURIComponent(media.title + ' cast and release info')}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="gap-2">
-                  <Search className="w-4 h-4" /> Search Cast & Info
-                </Button>
-              </a>
-              <a href={`https://www.google.com/search?q=${encodeURIComponent('When is next season of ' + media.title + ' coming out')}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="gap-2 text-yellow-500 border-yellow-500/50 hover:bg-yellow-500 hover:text-white">
-                  <Search className="w-4 h-4" /> Search Next Season / Part Info
-                </Button>
-              </a>
+        {/* Facts & Box Office Card */}
+        <section className="rounded-2xl border border-border bg-card p-6 grid grid-cols-2 md:grid-cols-4 gap-6 shadow-xs">
+          <div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Release Date</div>
+            <div className="text-sm sm:text-base font-bold text-foreground mt-1">
+              {media.releaseDate
+                ? new Date(media.releaseDate).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })
+                : 'TBA'}
             </div>
           </div>
-        )}
-      </section>
-
-      {/* Live Discussion */}
-      <section>
-        <SectionHeader title="Live Discussion" />
-        <LiveDiscussion />
-      </section>
-
-      {/* Reviews Section */}
-      <section className="space-y-6">
-        <SectionHeader title="User Reviews" />
-        {/* Pass the internal database ID if it exists */}
-        {(media as any).id && (
-          <>
-            <ReviewForm mediaId={(media as any).id} type={media.type} />
-            <Suspense fallback={<div className="animate-pulse h-32 bg-muted rounded-md" />}>
-              <MediaReviews mediaId={(media as any).id} />
-            </Suspense>
-          </>
-        )}
-        {!(media as any).id && (
-          <div className="text-muted-foreground italic">Reviews are unavailable.</div>
-        )}
-      </section>
-
-      {/* Trailers Section */}
-      {media.trailerUrl && (
-        <section className="space-y-4">
-          <SectionHeader title="Trailers" />
-          <div className="aspect-video w-full max-w-4xl rounded-xl overflow-hidden shadow-lg border border-white/10">
-            <iframe 
-              src={media.trailerUrl} 
-              className="w-full h-full" 
-              allowFullScreen 
-              title={`${media.title} Trailer`}
-            />
+          <div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Original Language</div>
+            <div className="text-sm sm:text-base font-bold text-foreground mt-1">{languageLabel}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Budget</div>
+            <div className="text-sm sm:text-base font-bold text-foreground mt-1">
+              {media.budget && media.budget > 0 ? `$${media.budget.toLocaleString()}` : 'Not Disclosed'}
+            </div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider">Box Office</div>
+            <div className="text-sm sm:text-base font-bold text-foreground mt-1">
+              {media.revenue && media.revenue > 0 ? `$${media.revenue.toLocaleString()}` : 'Not Disclosed'}
+            </div>
           </div>
         </section>
-      )}
 
-      {/* Similar & Recommended */}
-      <Suspense fallback={<div className="animate-pulse h-48 bg-muted rounded-md" />}>
-        <SimilarMedia externalId={media.externalId} type={media.type as MediaType} />
-      </Suspense>
+        {/* Live Broadcast & Demand Queue */}
+        <section>
+          <LiveDiscussion mediaTitle={media.title} />
+        </section>
 
-      <Suspense fallback={<div className="animate-pulse h-48 bg-muted rounded-md" />}>
-        <DiscoveryRows type={media.type as MediaType} />
-      </Suspense>
-    </div>
+        {/* Reviews Section */}
+        <section className="space-y-6">
+          <SectionHeader title="User Reviews" />
+          {(media as any).id && (media as any).id !== 'temp-id' ? (
+            <>
+              <ReviewForm mediaId={(media as any).id} type={media.type} />
+              <Suspense fallback={<div className="animate-pulse h-32 bg-muted rounded-md" />}>
+                <MediaReviews mediaId={(media as any).id} />
+              </Suspense>
+            </>
+          ) : (
+            <div className="rounded-xl border border-border bg-card p-5 text-sm text-muted-foreground">
+              Sign in or reload after metadata sync to post a community review for {media.title}.
+            </div>
+          )}
+        </section>
+
+        {/* Similar & Recommended */}
+        <Suspense fallback={<div className="animate-pulse h-48 bg-muted rounded-md" />}>
+          <SimilarMedia externalId={media.externalId} type={media.type as MediaType} />
+        </Suspense>
+
+        <Suspense fallback={<div className="animate-pulse h-48 bg-muted rounded-md" />}>
+          <DiscoveryRows type={media.type as MediaType} />
+        </Suspense>
+      </div>
     </div>
   );
 }

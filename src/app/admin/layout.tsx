@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         
         <nav className="flex flex-col space-y-1">
           <Link href="/admin" className="px-3 py-2 rounded-md hover:bg-muted font-medium text-sm">Dashboard</Link>
+          <Link href="/admin/live" className="px-3 py-2 rounded-md hover:bg-muted font-semibold text-sm text-red-500">Live Broadcast Control</Link>
           <Link href="/admin/users" className="px-3 py-2 rounded-md hover:bg-muted font-medium text-sm">User Management</Link>
           <Link href="/admin/media" className="px-3 py-2 rounded-md hover:bg-muted font-medium text-sm">Media & Providers</Link>
           <Link href="/admin/analytics" className="px-3 py-2 rounded-md hover:bg-muted font-medium text-sm">Product Analytics</Link>

@@ -37,19 +37,19 @@ export const getMediaDetails = cache(async (externalId: string, type: MediaType)
           ...localMedia,
           voteAverage: localMedia.voteAverage || 0,
           credits: {
-            cast: localMedia.cast.map((c: any) => ({
-              id: c.person.externalId,
-              name: c.person.name,
+            cast: (localMedia.cast || []).map((c: any) => ({
+              id: c.person?.externalId,
+              name: c.person?.name,
               character: c.character,
               order: c.order,
-              profilePath: c.person.profilePath,
+              profilePath: c.person?.profilePath,
             })),
-            crew: localMedia.crew.map((c: any) => ({
-              id: c.person.externalId,
-              name: c.person.name,
+            crew: (localMedia.crew || []).map((c: any) => ({
+              id: c.person?.externalId,
+              name: c.person?.name,
               job: c.job,
               department: c.department,
-              profilePath: c.person.profilePath,
+              profilePath: c.person?.profilePath,
             }))
           }
         };
@@ -90,6 +90,8 @@ export const getMediaDetails = cache(async (externalId: string, type: MediaType)
         type: providerData.type,
         title: providerData.title,
         originalTitle: providerData.originalTitle || null,
+        originalLanguage: providerData.originalLanguage || null,
+        tagline: providerData.tagline || null,
         overview: providerData.overview || null,
         posterPath: providerData.posterPath || null,
         backdropPath: providerData.backdropPath || null,
@@ -101,10 +103,15 @@ export const getMediaDetails = cache(async (externalId: string, type: MediaType)
         cast: [],
         crew: [],
         seasons: providerData.seasons || [],
-        availability: [],
+        availability: providerData.availability || [],
+        watchLinks: providerData.watchLinks || {},
+        trailerUrl: providerData.trailerUrl || undefined,
         credits: providerData.credits || { cast: [], crew: [] },
         voteAverage: providerData.voteAverage || 0,
-        voteCount: providerData.voteCount || 0
+        voteCount: providerData.voteCount || 0,
+        popularity: providerData.popularity || 0,
+        budget: providerData.budget || 0,
+        revenue: providerData.revenue || 0,
       } as any;
     } catch (importError) {
       // DB is down, just return the mapped provider data directly so the UI doesn't crash
@@ -114,6 +121,8 @@ export const getMediaDetails = cache(async (externalId: string, type: MediaType)
         type: providerData.type,
         title: providerData.title,
         originalTitle: providerData.originalTitle || null,
+        originalLanguage: providerData.originalLanguage || null,
+        tagline: providerData.tagline || null,
         overview: providerData.overview || null,
         posterPath: providerData.posterPath || null,
         backdropPath: providerData.backdropPath || null,
@@ -124,12 +133,18 @@ export const getMediaDetails = cache(async (externalId: string, type: MediaType)
         alternativeTitles: [],
         cast: [],
         crew: [],
-        seasons: [],
-        availability: [],
+        seasons: providerData.seasons || [],
+        availability: providerData.availability || [],
+        watchLinks: providerData.watchLinks || {},
+        trailerUrl: providerData.trailerUrl || undefined,
         createdAt: new Date(),
         updatedAt: new Date(),
         credits: providerData.credits,
-        voteAverage: providerData.voteAverage
+        voteAverage: providerData.voteAverage || 0,
+        voteCount: providerData.voteCount || 0,
+        popularity: providerData.popularity || 0,
+        budget: providerData.budget || 0,
+        revenue: providerData.revenue || 0,
       };
     }
   } catch (error) {
@@ -139,7 +154,14 @@ export const getMediaDetails = cache(async (externalId: string, type: MediaType)
   }
 });
   
-export const getMediaAvailability = cache(async (externalId: string, type: MediaType, region: string = 'US') => {
+export const getMediaAvailability = cache(async (externalId: string, type: MediaType, region: string = 'ALL') => {
+  if (region === 'ALL') {
+    const [inProviders, usProviders] = await Promise.all([
+      tmdb.getAvailability(externalId, type, 'IN'),
+      tmdb.getAvailability(externalId, type, 'US'),
+    ]);
+    return [...inProviders, ...usProviders];
+  }
   return tmdb.getAvailability(externalId, type, region);
 });
 

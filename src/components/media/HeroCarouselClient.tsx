@@ -91,8 +91,8 @@ export function HeroCarouselClient({ items }: { items: CarouselItem[] }) {
                 className="absolute inset-0 bg-cover bg-center bg-no-repeat"
                 style={{ backgroundImage: `url(${backdropUrl})` }}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent opacity-90" />
-              <div className="absolute inset-0 bg-gradient-to-r from-background via-background/50 to-transparent opacity-80" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
               
               <div className="absolute bottom-0 left-0 w-full px-4 md:px-12 lg:px-16 pb-12 sm:pb-16 lg:w-[65%] xl:w-[55%] flex flex-col justify-end space-y-5">
                 <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tighter text-white drop-shadow-lg leading-tight">

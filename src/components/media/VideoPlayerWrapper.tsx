@@ -2,178 +2,278 @@
 
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Server, Settings2, Loader2, Play, AudioLines, Subtitles, Settings, Maximize } from 'lucide-react';
+import {
+  Play,
+  Maximize,
+  ShieldCheck,
+  Tv,
+  BookOpen,
+  CheckCircle2,
+  SkipForward,
+  Film,
+  Volume2,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import Link from 'next/link';
 
 interface VideoPlayerProps {
   tmdbId: string;
   mediaId?: string;
   type: 'MOVIE' | 'SERIES' | 'ANIME';
+  title?: string;
+  backdropPath?: string | null;
+  trailerUrl?: string;
   season?: number;
   episode?: number;
+  episodeTitle?: string;
+  episodeOverview?: string;
+  episodeStillPath?: string | null;
+  episodeRuntime?: number | null;
+  guideSlug?: string;
   onNextEpisode?: () => void;
 }
 
-const SERVERS = [
-  { id: 'vidsrc-net', name: 'Server 1 (Vidsrc Net)', url: (type: string, id: string, s?: number, e?: number) => `https://vidsrc.net/embed/${type}/${id}${s && e ? `/${s}/${e}` : ''}` },
-  { id: 'vidsrc-pm', name: 'Server 2 (Vidsrc PM)', url: (type: string, id: string, s?: number, e?: number) => `https://vidsrc.pm/embed/${type}/${id}${s && e ? `/${s}/${e}` : ''}` },
-  { id: 'vidsrc-xyz', name: 'Server 3 (Vidsrc XYZ)', url: (type: string, id: string, s?: number, e?: number) => `https://vidsrc.xyz/embed/${type}/${id}${s && e ? `/${s}/${e}` : ''}` },
-  { id: 'vidsrc-cc', name: 'Server 4 (Vidsrc CC)', url: (type: string, id: string, s?: number, e?: number) => `https://vidsrc.cc/embed/${type}/${id}${s && e ? `/${s}/${e}` : ''}` },
-  { id: 'superembed', name: 'Server 5 (SuperEmbed)', url: (type: string, id: string, s?: number, e?: number) => `https://multiembed.mov/?video_id=${id}&tmdb=1` },
-  { id: 'vidlink', name: 'Server 6 (VidLink)', url: (type: string, id: string, s?: number, e?: number) => `https://vidlink.pro/${type === 'tv' ? 'tv' : 'movie'}/${id}${s && e ? `/${s}/${e}` : ''}` },
-  { id: 'embedsu', name: 'Server 7 (EmbedSU)', url: (type: string, id: string, s?: number, e?: number) => `https://embed.su/embed/${type === 'tv' ? 'tv' : 'movie'}/${id}${s && e ? `/${s}/${e}` : ''}` },
-];
+export function VideoPlayerWrapper({
+  tmdbId,
+  mediaId,
+  type,
+  title,
+  backdropPath,
+  trailerUrl,
+  season,
+  episode,
+  episodeTitle,
+  episodeOverview,
+  episodeStillPath,
+  episodeRuntime,
+  guideSlug,
+  onNextEpisode,
+}: VideoPlayerProps) {
+  const [playTrailer, setPlayTrailer] = useState(false);
+  const [watchedKey, setWatchedKey] = useState<string | null>(null);
 
-export function VideoPlayerWrapper({ tmdbId, mediaId, type, season, episode, onNextEpisode }: VideoPlayerProps) {
-  const [activeServer, setActiveServer] = useState(SERVERS[0]);
-  const [isLoading, setIsLoading] = useState(true);
   const mediaType = type === 'SERIES' || type === 'ANIME' ? 'tv' : 'movie';
-  
-  // Reset loading state when server or episode changes
-  React.useEffect(() => {
-    setIsLoading(true);
-  }, [activeServer, tmdbId, season, episode]);
+  const currentEpisodeKey = `${tmdbId}-${season ?? 'm'}-${episode ?? '0'}`;
+  const markedWatched = watchedKey === currentEpisodeKey;
 
-  // Log progress on mount/change
-  React.useEffect(() => {
-    if (mediaId) {
+  const handleMarkWatched = () => {
+    setWatchedKey(currentEpisodeKey);
+    if (mediaId && mediaId !== 'temp-id') {
       fetch('/api/user/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mediaId, seasonNumber: season, episodeNumber: episode })
-      }).catch(console.error);
+        body: JSON.stringify({
+          mediaId,
+          seasonNumber: season,
+          episodeNumber: episode,
+        }),
+      }).catch(() => {});
     }
-  }, [mediaId, season, episode]);
+  };
 
-  if (mediaType === 'tv' && (!season || !episode)) {
-    return (
-      <div className="w-full aspect-video bg-zinc-900 rounded-xl flex items-center justify-center border border-white/10 shadow-2xl animate-in fade-in duration-700">
-        <div className="flex flex-col items-center gap-4 text-center px-4">
-          <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center">
-            <Play className="w-8 h-8 text-muted-foreground ml-1" />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-white mb-2">Select an Episode</h3>
-            <p className="text-muted-foreground max-w-sm">Please select a season and episode below to start watching.</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const heroImagePath = episodeStillPath || backdropPath;
+  const heroImageUrl = heroImagePath
+    ? `https://image.tmdb.org/t/p/w1280${heroImagePath}`
+    : null;
 
-  const iframeSrc = activeServer.url(mediaType, tmdbId, season, episode);
+  const trailerEmbedUrl = trailerUrl
+    ? `${trailerUrl}${trailerUrl.includes('?') ? '&' : '?'}autoplay=1&rel=0`
+    : null;
+
+  const scrollToAvailability = () => {
+    const el = document.getElementById('where-to-watch-section');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-700">
-      <div id="anitale-video-container" className="relative w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/10 group">
-        
-        {/* Minimalist Top Bar (Hidden by default, shows on hover) */}
-        <div className="absolute top-0 inset-x-0 h-16 bg-gradient-to-b from-black/80 to-transparent z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none flex justify-between items-start px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-            <span className="font-semibold text-white/90 text-sm drop-shadow-md">Anitale Player</span>
-          </div>
-        </div>
+    <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-500">
+      <div
+        id="anitale-video-container"
+        className="relative w-full aspect-video bg-zinc-950 rounded-2xl overflow-hidden shadow-2xl border border-white/10 group"
+      >
+        {playTrailer && trailerEmbedUrl ? (
+          <iframe
+            src={trailerEmbedUrl}
+            className="w-full h-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            title={`${title || 'Media'} Official Trailer`}
+          />
+        ) : (
+          <>
+            {heroImageUrl ? (
+              <img
+                src={heroImageUrl}
+                alt={episodeTitle || title || 'Media preview'}
+                className="w-full h-full object-cover opacity-55 transition-transform duration-700 group-hover:scale-105"
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-zinc-900 via-zinc-950 to-indigo-950/40" />
+            )}
 
-        {/* Loading State Overlay */}
-        <div className="absolute inset-0 z-10 pointer-events-none">
-          {isLoading && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-md">
-              <Loader2 className="w-12 h-12 text-primary animate-spin mb-4 drop-shadow-[0_0_15px_rgba(var(--primary),0.5)]" />
-              <div className="text-white text-lg font-bold tracking-wide">Loading Secure Stream...</div>
-              <div className="text-muted-foreground text-sm mt-2 flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-muted-foreground border-t-transparent rounded-full animate-spin"></span>
-                Optimizing playback quality
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/25" />
+
+            {/* Top Status Bar */}
+            <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 z-20">
+              <div className="inline-flex items-center gap-2 rounded-full bg-black/70 backdrop-blur-md border border-white/10 px-3 py-1 text-xs font-medium text-emerald-400">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Ad-Free Official Preview & Legal Tracker</span>
               </div>
+              {mediaType === 'tv' && season && episode && (
+                <div className="inline-flex items-center gap-2 rounded-full bg-primary/90 px-3 py-1 text-xs font-bold text-primary-foreground shadow-lg">
+                  S{season} • E{episode}
+                  {episodeRuntime ? ` • ${episodeRuntime}m` : ''}
+                </div>
+              )}
             </div>
+
+            {/* Center Content */}
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 z-20">
+              {trailerEmbedUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setPlayTrailer(true)}
+                  className="group/play flex flex-col items-center gap-3 focus:outline-none"
+                >
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/90 hover:bg-primary text-primary-foreground flex items-center justify-center shadow-[0_0_40px_rgba(var(--primary),0.45)] transition-all duration-300 group-hover/play:scale-110">
+                    <Play className="w-8 h-8 sm:w-9 sm:h-9 fill-current ml-1" />
+                  </div>
+                  <span className="text-sm sm:text-base font-bold text-white tracking-wide drop-shadow">
+                    Watch Official Trailer
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-col items-center gap-2 max-w-lg">
+                  <Film className="w-10 h-10 text-primary mb-1" />
+                  <h3 className="text-lg sm:text-2xl font-bold text-white">
+                    {episodeTitle || title || 'Discovery Preview'}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-zinc-300">
+                    Official trailer is not yet indexed for this title. Check legal OTT platforms & ratings below.
+                  </p>
+                </div>
+              )}
+
+              {/* Episode Spotlight Description */}
+              {episodeTitle && (
+                <div className="mt-4 max-w-2xl hidden sm:block bg-black/60 backdrop-blur-md border border-white/10 rounded-xl px-4 py-2.5">
+                  <p className="text-sm font-semibold text-white">
+                    Episode {episode}: {episodeTitle}
+                  </p>
+                  {episodeOverview && (
+                    <p className="text-xs text-zinc-300 line-clamp-2 mt-1">
+                      {episodeOverview}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Clean Action Bar Below Stage */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-2 py-1">
+        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            onClick={scrollToAvailability}
+            className="gap-2 rounded-lg font-semibold"
+          >
+            <Tv className="w-4 h-4" />
+            Where to Watch Legally
+          </Button>
+
+          {trailerEmbedUrl && playTrailer && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setPlayTrailer(false)}
+              className="rounded-lg border-white/10 bg-zinc-900/80"
+            >
+              Show Backdrop
+            </Button>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleMarkWatched}
+            className={cn(
+              'gap-2 rounded-lg border-white/10',
+              markedWatched
+                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                : 'bg-zinc-900/80 text-zinc-200 hover:text-white'
+            )}
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            {markedWatched
+              ? mediaType === 'tv' && episode
+                ? `S${season}E${episode} Tracked`
+                : 'Marked as Watched'
+              : mediaType === 'tv' && episode
+                ? `Mark E${episode} Watched`
+                : 'Mark Watched'}
+          </Button>
+
+          {mediaType === 'tv' && onNextEpisode && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onNextEpisode}
+              className="gap-1.5 text-zinc-300 hover:text-white"
+            >
+              <SkipForward className="w-4 h-4" />
+              Next Episode
+            </Button>
           )}
         </div>
 
-        {/* The Actual Video Iframe */}
-        <div className="relative w-full h-full z-20">
-          <iframe 
-            src={iframeSrc} 
-            className={cn("w-full h-full border-0 transition-opacity duration-1000", isLoading ? "opacity-0 scale-105" : "opacity-100 scale-100")} 
-            allowFullScreen 
-            title="Video Player"
-            onLoad={() => setIsLoading(false)}
-          />
-        </div>
-      </div>
-
-      {/* Control Bar Below Player */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-2 py-1">
-        <div className="flex items-center gap-6 text-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <AudioLines className="w-4 h-4 text-green-500" />
-            <span className="font-medium text-white/90">Multi-Audio (EN, HI, JP)</span>
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <div className="hidden lg:flex items-center gap-1.5 text-xs text-zinc-400 mr-2">
+            <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Zero Popups • Verified OTT Links</span>
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Subtitles className="w-4 h-4 text-yellow-500" />
-            <span className="font-medium text-white/90">Subtitles Available</span>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          <Button 
-            variant="outline" 
-            size="sm" 
+          {guideSlug && (
+            <Link href={`/guides/${guideSlug}`}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-2 rounded-lg border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20"
+              >
+                <BookOpen className="w-4 h-4" />
+                Watch Order & Guide
+              </Button>
+            </Link>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => {
               const el = document.getElementById('anitale-video-container');
               if (el) {
                 if (document.fullscreenElement) {
                   document.exitFullscreen();
                 } else {
-                  el.requestFullscreen();
+                  el.requestFullscreen().catch(() => {});
                 }
               }
             }}
             className="bg-zinc-900 border-zinc-800 text-muted-foreground hover:text-white h-9 px-3 rounded-lg flex-none"
+            title="Toggle Fullscreen"
           >
             <Maximize className="w-4 h-4" />
           </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="bg-primary/10 border-primary/30 text-primary hover:bg-primary/20 hover:text-primary h-9 rounded-lg px-4 flex-1 sm:flex-none font-bold shadow-lg shadow-primary/5">
-                <Settings className="w-4 h-4 mr-2" />
-                Change Server
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 bg-zinc-950 border-zinc-800 text-white p-2 shadow-2xl">
-              <div className="px-2 py-2 text-xs font-semibold text-red-400 uppercase tracking-wider mb-1 bg-red-500/10 rounded-md border border-red-500/20">
-                If video doesn't play, try another server!
-              </div>
-              <div className="px-2 py-1.5 text-[10px] text-muted-foreground uppercase tracking-wider mb-1 mt-2">
-                Available Servers
-              </div>
-              {SERVERS.map(s => (
-                <DropdownMenuItem 
-                  key={s.id} 
-                  onClick={() => setActiveServer(s)}
-                  className={cn("rounded-md cursor-pointer my-0.5", activeServer.id === s.id && "bg-primary text-primary-foreground focus:bg-primary focus:text-primary-foreground")}
-                >
-                  <Server className="w-4 h-4 mr-2 opacity-70" />
-                  {s.name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {onNextEpisode && (
-            <Button 
-              onClick={() => {
-                try { if (navigator.vibrate) navigator.vibrate([50]); } catch (e) {}
-                onNextEpisode();
-              }}
-              variant="default" 
-              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-9 px-6 rounded-lg shadow-lg shadow-primary/20 flex-1 sm:flex-none active:scale-95 transition-transform"
-            >
-              Next Episode 
-              <Play className="w-4 h-4 ml-2 fill-current" />
-            </Button>
-          )}
         </div>
       </div>
     </div>

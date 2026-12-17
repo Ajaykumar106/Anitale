@@ -1,46 +1,76 @@
-import { WatchPlayer } from '@/components/media/WatchPlayer';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-import { getMediaDetails } from '@/services/media/details';
+import { ArrowLeft, Tv } from 'lucide-react';
+import { getMediaDetails, getMediaAvailability, getMediaTrailer } from '@/services/media/details';
 import { MediaType } from '@prisma/client';
 import { LiveDiscussion } from '@/components/media/LiveDiscussion';
+import { VideoPlayerWrapper } from '@/components/media/VideoPlayerWrapper';
+import { WatchProviders } from '@/components/media/WatchProviders';
 
 export default async function WatchMoviePage({
-  params
+  params,
 }: {
-  params: Promise<{ mediaId: string }>
+  params: Promise<{ mediaId: string }>;
 }) {
   const { mediaId } = await params;
-  
-  // Try to fetch basic details for the header (fallback gracefully if DB/TMDB fails)
-  let title = 'Watch Movie';
-  const backLink = `/movie/${mediaId}`;
-  
+
+  let media: any = null;
+  let availability: any[] = [];
+  let trailerUrl: string | null = null;
+
   try {
-    const media = await getMediaDetails(mediaId, MediaType.MOVIE);
-    if (media) title = media.title;
-  } catch (_err) {
-    // ignore
+    media = await getMediaDetails(mediaId, MediaType.MOVIE);
+    if (media) {
+      [availability, trailerUrl] = await Promise.all([
+        media.availability?.length
+          ? Promise.resolve(media.availability)
+          : getMediaAvailability(media.externalId, MediaType.MOVIE, 'ALL'),
+        media.trailerUrl
+          ? Promise.resolve(media.trailerUrl)
+          : getMediaTrailer(media.externalId, MediaType.MOVIE),
+      ]);
+    }
+  } catch {
+    // ignore fallback
   }
 
+  const title = media?.title || 'Movie Preview & OTT Guide';
+  const backLink = `/movie/${mediaId}`;
+
   return (
-    <div className="container max-w-5xl py-8 space-y-6">
-      <div className="flex items-center space-x-4">
+    <div className="container max-w-5xl py-8 space-y-6 px-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center space-x-3">
+          <Link href={backLink}>
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        </div>
         <Link href={backLink}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="w-5 h-5" />
+          <Button variant="outline" size="sm" className="gap-2">
+            <Tv className="w-4 h-4" />
+            Full Cast & Ratings
           </Button>
         </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       </div>
-      
-      <WatchPlayer mediaId={mediaId} />
-      
-      <div className="rounded-lg bg-yellow-500/10 border border-yellow-500/20 p-4 mt-8">
-        <p className="text-sm text-yellow-600 dark:text-yellow-400">
-          <strong>Legal Disclaimer:</strong> Anitale strictly utilizes authorized metadata and embed providers. We do not download, proxy, disguise, bypass, or extract unauthorized copyrighted streams.
-        </p>
+
+      <VideoPlayerWrapper
+        tmdbId={media?.externalId || mediaId}
+        mediaId={media?.id}
+        type="MOVIE"
+        title={title}
+        backdropPath={media?.backdropPath}
+        trailerUrl={trailerUrl || undefined}
+      />
+
+      <div id="where-to-watch-section">
+        <WatchProviders
+          providers={availability}
+          watchLinks={media?.watchLinks}
+          title={title}
+        />
       </div>
 
       <LiveDiscussion />

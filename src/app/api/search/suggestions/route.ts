@@ -5,24 +5,29 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const q = url.searchParams.get('q') || '';
-    
+    const type = url.searchParams.get('type') || 'ALL';
+
     if (!q || q.trim().length === 0) {
-      return NextResponse.json({ results: [] });
+      return NextResponse.json({ results: [], people: [], guides: [] });
     }
 
-    const results = await SearchService.search({ q });
-    
-    // For suggestions, we only need a few items and minimal data
-    const suggestions = results.slice(0, 5).map(r => ({
-      id: r.media.externalId,
-      title: r.media.title,
-      type: r.media.type,
-      year: r.media.releaseDate ? new Date(r.media.releaseDate).getFullYear() : null,
-      poster: r.media.posterPath
-    }));
+    const data = await SearchService.searchComprehensive(q, type);
 
-    return NextResponse.json({ results: suggestions });
+    return NextResponse.json({
+      results: data.mediaResults,
+      people: data.peopleResults,
+      guides: data.guideResults.map((g) => ({
+        slug: g.slug,
+        title: g.title,
+        category: g.category,
+        readTime: g.readTime,
+        coverImage: g.coverImage,
+      })),
+    });
   } catch (error: unknown) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 500 });
+    return NextResponse.json(
+      { error: (error as Error).message, results: [], people: [], guides: [] },
+      { status: 500 }
+    );
   }
 }

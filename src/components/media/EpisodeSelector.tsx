@@ -18,10 +18,23 @@ interface EpisodeSelectorProps {
   tmdbId: string;
   mediaId?: string;
   type: 'MOVIE' | 'SERIES' | 'ANIME';
+  title?: string;
+  backdropPath?: string | null;
+  trailerUrl?: string;
+  guideSlug?: string;
   seasons: Season[];
 }
 
-export function EpisodeSelector({ tmdbId, mediaId, type, seasons }: EpisodeSelectorProps) {
+export function EpisodeSelector({
+  tmdbId,
+  mediaId,
+  type,
+  title,
+  backdropPath,
+  trailerUrl,
+  guideSlug,
+  seasons,
+}: EpisodeSelectorProps) {
   const [selectedSeason, setSelectedSeason] = useState<number>(seasons.length > 0 ? seasons[0].seasonNumber : 1);
   const [episodes, setEpisodes] = useState<ProviderEpisodeDetails[]>([]);
   const [loading, setLoading] = useState(false);
@@ -68,13 +81,21 @@ export function EpisodeSelector({ tmdbId, mediaId, type, seasons }: EpisodeSelec
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Dynamic Video Player that updates based on selection */}
+      {/* Dynamic Preview & Trailer Stage that updates based on episode selection */}
       <VideoPlayerWrapper 
         tmdbId={tmdbId} 
         mediaId={mediaId}
         type={type} 
+        title={title}
+        backdropPath={backdropPath}
+        trailerUrl={trailerUrl}
+        guideSlug={guideSlug}
         season={selectedSeason} 
         episode={selectedEpisode?.episodeNumber} 
+        episodeTitle={selectedEpisode?.name}
+        episodeOverview={selectedEpisode?.overview}
+        episodeStillPath={selectedEpisode?.stillPath}
+        episodeRuntime={selectedEpisode?.runtime}
         onNextEpisode={handleNextEpisode}
       />
 
@@ -135,7 +156,7 @@ export function EpisodeSelector({ tmdbId, mediaId, type, seasons }: EpisodeSelec
                       <div className="absolute inset-0 flex items-center justify-center bg-black/60">
                         <div className="flex flex-col items-center">
                           <Play className="w-8 h-8 text-primary fill-primary mb-1" />
-                          <span className="text-xs font-bold text-white bg-black/80 px-2 py-0.5 rounded">PLAYING</span>
+                          <span className="text-xs font-bold text-white bg-black/80 px-2 py-0.5 rounded">SELECTED</span>
                         </div>
                       </div>
                     )}

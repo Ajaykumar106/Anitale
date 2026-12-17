@@ -14,12 +14,16 @@ export interface ProviderMediaDetails extends ProviderMediaResult {
   backdropPath?: string;
   status?: string;
   runtime?: number;
+  originalLanguage?: string;
+  tagline?: string;
   genres: string[];
   alternativeTitles: { title: string; language: string }[];
   availability?: ProviderAvailabilityData[];
+  watchLinks?: Record<string, string>;
   trailerUrl?: string;
   voteAverage?: number;
   voteCount?: number;
+  popularity?: number;
   budget?: number;
   revenue?: number;
   credits?: {

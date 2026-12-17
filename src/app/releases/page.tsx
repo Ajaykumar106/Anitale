@@ -3,7 +3,7 @@ import { PosterImage } from '@/components/media/PosterImage';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Calendar, Clock, Sparkles } from 'lucide-react';
+import { Calendar, Clock, Flame } from 'lucide-react';
 import { FollowReleaseButton } from '@/components/releases/FollowReleaseButton';
 
 export const metadata = {
@@ -45,7 +45,7 @@ export default async function ReleasesPage() {
       {/* Fresh Releases Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-amber-500" />
+          <Flame className="w-5 h-5 text-amber-500" />
           <h2 className="text-2xl font-semibold tracking-tight">Latest Releases</h2>
         </div>
 

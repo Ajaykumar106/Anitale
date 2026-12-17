@@ -207,36 +207,49 @@ export class TMDBAdapter implements MetadataProvider {
         }
       }
 
-      const cast = data.credits?.cast?.slice(0, 10).map((c: any) => ({
+      const cast = data.credits?.cast?.slice(0, 16).map((c: any) => ({
         name: c.name,
         character: c.character,
         profilePath: c.profile_path,
       })) || [];
 
-      const crew = data.credits?.crew?.filter((c: any) => c.job === 'Director' || c.job === 'Executive Producer' || c.job === 'Writer').slice(0, 5).map((c: any) => ({
+      const crew = data.credits?.crew?.filter((c: any) =>
+        c.job === 'Director' || c.job === 'Executive Producer' || c.job === 'Writer' || c.job === 'Screenplay'
+      ).slice(0, 8).map((c: any) => ({
         name: c.name,
         job: c.job,
         profilePath: c.profile_path,
       })) || [];
 
       const availability: ProviderAvailabilityData[] = [];
+      const watchLinks: Record<string, string> = {};
       if (data['watch/providers']?.results) {
-        // Prefer US providers for general affiliates, fallback to IN if requested or combine
-        const regions = ['US', 'IN'];
+        const regions = ['IN', 'US'];
         regions.forEach(region => {
           const regionData = data['watch/providers'].results[region];
           if (regionData) {
-            ['flatrate', 'free', 'rent', 'buy'].forEach((type) => {
-              if (regionData[type]) {
-                regionData[type].forEach((provider: any) => {
-                  // Only add if not already added to avoid duplicates across regions
-                  if (!availability.find(a => a.providerName === provider.provider_name)) {
+            if (regionData.link) {
+              watchLinks[region] = regionData.link;
+            }
+            ['flatrate', 'free', 'ads', 'rent', 'buy'].forEach((providerKind) => {
+              if (regionData[providerKind]) {
+                const mappedType =
+                  providerKind === 'flatrate'
+                    ? 'STREAM'
+                    : providerKind === 'ads'
+                      ? 'FREE'
+                      : (providerKind.toUpperCase() as 'FREE' | 'RENT' | 'BUY');
+                regionData[providerKind].forEach((provider: any) => {
+                  const alreadyExists = availability.some(
+                    a => a.region === region && a.providerExternalId === provider.provider_id.toString() && a.type === mappedType
+                  );
+                  if (!alreadyExists) {
                     availability.push({
                       providerExternalId: provider.provider_id.toString(),
                       providerName: provider.provider_name,
                       logoPath: provider.logo_path,
-                      type: type === 'flatrate' ? 'STREAM' : type.toUpperCase() as any,
-                      region: region,
+                      type: mappedType,
+                      region,
                     });
                   }
                 });
@@ -250,7 +263,9 @@ export class TMDBAdapter implements MetadataProvider {
         externalId: data.id.toString(),
         type: type,
         title: data.title || data.name || 'Unknown',
-        originalTitle: data.original_title,
+        originalTitle: data.original_title || data.original_name,
+        originalLanguage: data.original_language,
+        tagline: data.tagline,
         overview: data.overview,
         posterPath: data.poster_path,
         backdropPath: data.backdrop_path,
@@ -258,13 +273,16 @@ export class TMDBAdapter implements MetadataProvider {
         status: data.status,
         runtime: data.runtime || (data.episode_run_time?.[0]),
         genres: (data.genres || []).map((g: { name: string }) => g.name),
-        alternativeTitles: [], // Left empty for simplicity unless appending /alternative_titles
+        alternativeTitles: [],
         trailerUrl,
         voteAverage: data.vote_average,
+        voteCount: data.vote_count,
+        popularity: data.popularity,
         budget: data.budget,
         revenue: data.revenue,
         credits: { cast, crew },
         availability,
+        watchLinks,
         seasons: type !== 'MOVIE' && data.seasons ? data.seasons.map((s: any) => ({
           seasonNumber: s.season_number,
           name: s.name,
