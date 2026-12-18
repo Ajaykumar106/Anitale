@@ -12,6 +12,7 @@ import { MediaType } from '@prisma/client';
 import { MediaRow } from '@/components/media/MediaRow';
 import { MediaCard } from '@/components/media/MediaCard';
 import { EDITORIAL_GUIDES } from '@/data/guides';
+import { getUtcDaySeed } from '@/lib/cache';
 import { ArrowRight, BookOpen, Clock, Radio, Flame } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -21,14 +22,23 @@ export const metadata: Metadata = {
     'Discover where movies, series, and anime stream legally in India & globally. Browse watch orders, filler skippers, cast ratings, live demand streams, and Match Tonight.',
 };
 
-export const revalidate = 43200;
+export const revalidate = 14400; // Refresh home discovery feeds every 4 hours
 
 export default async function Home() {
-  const trendingAll = await getTrendingMedia();
-  const top10 = await getDiscoverMedia(MediaType.MOVIE, { top_rated: true });
+  const daySeed = getUtcDaySeed();
+  const rotateList = <T,>(arr: T[], step: number): T[] => {
+    if (!arr || arr.length <= 1) return arr;
+    const offset = step % arr.length;
+    return [...arr.slice(offset), ...arr.slice(0, offset)];
+  };
 
-  const latestMovies = (await getDiscoverMedia(MediaType.MOVIE, { now_playing: true })) || [];
-  const latestSeries = (await getDiscoverMedia(MediaType.SERIES, { on_the_air: true })) || [];
+  const trendingAllRaw = await getTrendingMedia();
+  const top10Raw = await getDiscoverMedia(MediaType.MOVIE, { top_rated: true });
+  const trendingAll = rotateList(trendingAllRaw, daySeed * 2);
+  const top10 = rotateList(top10Raw, daySeed * 3);
+
+  const latestMovies = rotateList((await getDiscoverMedia(MediaType.MOVIE, { now_playing: true })) || [], daySeed);
+  const latestSeries = rotateList((await getDiscoverMedia(MediaType.SERIES, { on_the_air: true })) || [], daySeed);
   const latestUpdates = [];
   for (let i = 0; i < 10; i++) {
     if (latestMovies[i]) latestUpdates.push(latestMovies[i]);

@@ -7,15 +7,25 @@ import { Play } from 'lucide-react';
 import Link from 'next/link';
 
 export async function ContinueWatchingRow() {
-  const session = await auth();
-  if (!session?.user?.id) return null;
+  let progress: any[] = [];
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return null;
 
-  const progress = await prisma.watchProgress.findMany({
-    where: { userId: session.user.id },
-    orderBy: { updatedAt: 'desc' },
-    take: 10,
-    include: { media: true }
-  });
+    progress = await Promise.race([
+      prisma.watchProgress.findMany({
+        where: { userId: session.user.id },
+        orderBy: { updatedAt: 'desc' },
+        take: 10,
+        include: { media: true }
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('ContinueWatching query timeout')), 700)
+      ),
+    ]);
+  } catch {
+    return null;
+  }
 
   if (!progress || progress.length === 0) return null;
 

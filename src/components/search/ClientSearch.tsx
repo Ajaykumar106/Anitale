@@ -50,7 +50,13 @@ const TYPE_FILTERS = [
   { id: 'ANIME', label: 'Anime' },
 ];
 
-export function ClientSearch({ trendingData }: { trendingData: any[] }) {
+export function ClientSearch({
+  trendingData,
+  popularQueries = QUICK_SEARCHES,
+}: {
+  trendingData: any[];
+  popularQueries?: string[];
+}) {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
@@ -189,7 +195,7 @@ export function ClientSearch({ trendingData }: { trendingData: any[] }) {
                 <h2>Popular Searches</h2>
               </div>
               <div className="flex flex-wrap gap-2">
-                {QUICK_SEARCHES.map((pill) => (
+                {popularQueries.map((pill) => (
                   <button
                     key={pill}
                     type="button"
@@ -266,11 +272,10 @@ export function ClientSearch({ trendingData }: { trendingData: any[] }) {
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {people.map((p) => (
-                    <button
+                    <Link
                       key={p.id}
-                      type="button"
-                      onClick={() => triggerSearch(p.knownForTitles[0] || p.name)}
-                      className="flex items-center gap-3 rounded-2xl border border-border bg-card hover:border-primary/50 p-3 text-left transition-all"
+                      href={`/person/${p.id}`}
+                      className="flex items-center gap-3 rounded-2xl border border-border bg-card hover:border-primary/50 hover:-translate-y-0.5 p-3 text-left transition-all shadow-xs"
                     >
                       <div className="w-12 h-12 rounded-xl overflow-hidden bg-muted shrink-0">
                         {p.profilePath ? (
@@ -285,14 +290,15 @@ export function ClientSearch({ trendingData }: { trendingData: any[] }) {
                           </div>
                         )}
                       </div>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="font-bold text-sm text-foreground truncate">{p.name}</div>
                         <div className="text-xs text-muted-foreground truncate">
                           {p.department}
                           {p.knownForTitles.length > 0 ? ` • ${p.knownForTitles.slice(0, 2).join(', ')}` : ''}
                         </div>
                       </div>
-                    </button>
+                      <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    </Link>
                   ))}
                 </div>
               </section>

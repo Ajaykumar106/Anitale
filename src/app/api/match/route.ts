@@ -18,6 +18,20 @@ export async function GET(req: NextRequest) {
   const typeParam = (searchParams.get('type') || 'MOVIE').toUpperCase();
   const mood = searchParams.get('mood') || 'all';
   const lang = searchParams.get('lang') || 'all';
+  const pageParam = Number.parseInt(searchParams.get('page') || '', 10);
+  const excludeParam = searchParams.get('exclude') || '';
+  const excludeSet = new Set(
+    excludeParam
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+
+  // Rotate default page daily so repeat visitors never see the exact same deck every day
+  const dayIndex = Math.floor(Date.now() / 86400000);
+  const page = !Number.isNaN(pageParam) && pageParam >= 1 && pageParam <= 20
+    ? pageParam
+    : ((dayIndex % 4) + 1);
 
   const mediaType: MediaType =
     typeParam === 'ANIME'
@@ -28,15 +42,42 @@ export async function GET(req: NextRequest) {
 
   const genreConfig = MOOD_GENRE_MAP[mood] || MOOD_GENRE_MAP.all;
   const genre = mediaType === MediaType.MOVIE ? genreConfig.movie : genreConfig.tv;
+  const minVotes = lang === 'hi' ? 15 : 80;
 
   try {
-    const results = await tmdb.getDiscover(mediaType, {
+    const sortBy = page % 2 === 0 ? 'vote_count.desc' : 'popularity.desc';
+    const primaryResults = await tmdb.getDiscover(mediaType, {
       genre: genre || undefined,
-      sort_by: 'popularity.desc',
+      sort_by: sortBy,
       original_language: lang !== 'all' && mediaType !== MediaType.ANIME ? lang : undefined,
+      page,
+      vote_count_gte: minVotes,
+      vote_average_gte: 5.8,
     });
 
-    const deck = results.slice(0, 12).map((item) => ({
+    // If strict quality filter returns fewer than 12 on niche filter+page, backfill from page 1
+    let combined = primaryResults.filter((item) => !excludeSet.has(item.externalId));
+    if (combined.length < 12) {
+      const fallbackResults = await tmdb.getDiscover(mediaType, {
+        genre: genre || undefined,
+        sort_by: 'popularity.desc',
+        original_language: lang !== 'all' && mediaType !== MediaType.ANIME ? lang : undefined,
+        page: 1,
+        vote_count_gte: lang === 'hi' ? 5 : 25,
+      });
+      const existingIds = new Set(combined.map((i) => i.externalId));
+      for (const item of fallbackResults) {
+        if (!existingIds.has(item.externalId) && !excludeSet.has(item.externalId)) {
+          combined.push(item);
+          existingIds.add(item.externalId);
+        }
+      }
+      if (combined.length < 6) {
+        combined = fallbackResults;
+      }
+    }
+
+    const deck = combined.slice(0, 12).map((item) => ({
       externalId: item.externalId,
       type: item.type,
       title: item.title,
@@ -44,9 +85,9 @@ export async function GET(req: NextRequest) {
       year: item.releaseDate ? new Date(item.releaseDate).getFullYear() : null,
     }));
 
-    return NextResponse.json({ items: deck });
+    return NextResponse.json({ items: deck, page });
   } catch (error) {
     console.error('Match API error:', error);
-    return NextResponse.json({ items: [] }, { status: 200 });
+    return NextResponse.json({ items: [], page }, { status: 200 });
   }
 }

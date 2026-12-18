@@ -504,7 +504,7 @@ export function MediaDetail({ media }: MediaDetailProps) {
                 Top Cast &amp; Characters
               </h2>
               <span className="text-xs text-muted-foreground">
-                Tap any actor to view their movies
+                Tap any actor to view their bio &amp; filmography
               </span>
             </div>
 
@@ -512,8 +512,8 @@ export function MediaDetail({ media }: MediaDetailProps) {
               {media.credits.cast.slice(0, 12).map((person, idx) => (
                 <Link
                   key={`cast-${person.name}-${idx}`}
-                  href={`/search?q=${encodeURIComponent(person.name)}`}
-                  className="group rounded-2xl border border-border bg-card hover:border-primary/50 overflow-hidden transition-all shadow-xs"
+                  href={person.id ? `/person/${person.id}` : `/search?q=${encodeURIComponent(person.name)}`}
+                  className="group rounded-2xl border border-border bg-card hover:border-primary/50 hover:-translate-y-1 overflow-hidden transition-all duration-300 shadow-xs hover:shadow-md"
                 >
                   <div className="aspect-[3/4] w-full bg-muted overflow-hidden">
                     {person.profilePath ? (

@@ -40,3 +40,7 @@ export async function withMemoryCache<T>(
   });
   return data;
 }
+
+export function getUtcDaySeed(): number {
+  return Math.floor(Date.now() / 86400000);
+}

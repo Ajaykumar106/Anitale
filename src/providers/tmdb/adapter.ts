@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { MediaType } from '@prisma/client';
-import { MetadataProvider, ProviderMediaResult, ProviderMediaDetails, ProviderAvailabilityData } from '../types';
+import {
+  MetadataProvider,
+  ProviderMediaResult,
+  ProviderMediaDetails,
+  ProviderAvailabilityData,
+  ProviderPersonDetails,
+  ProviderPersonCreditItem,
+} from '../types';
 
 // Zod schemas for TMDB API response validation
 const TMDBSearchResultSchema = z.object({
@@ -123,7 +130,7 @@ export class TMDBAdapter implements MetadataProvider {
       }));
   }
 
-  async getDiscover(type: MediaType, options?: { genre?: string, sort_by?: string, top_rated?: boolean, upcoming?: boolean, now_playing?: boolean, original_language?: string, airing_today?: boolean, on_the_air?: boolean, provider?: string }): Promise<ProviderMediaResult[]> {
+  async getDiscover(type: MediaType, options?: { genre?: string, sort_by?: string, top_rated?: boolean, upcoming?: boolean, now_playing?: boolean, original_language?: string, airing_today?: boolean, on_the_air?: boolean, provider?: string, page?: number, vote_count_gte?: number, vote_average_gte?: number }): Promise<ProviderMediaResult[]> {
     let endpoint = type === 'MOVIE' ? '/discover/movie' : '/discover/tv';
     let extraQuery = '';
     if (type === 'ANIME') {
@@ -165,6 +172,15 @@ export class TMDBAdapter implements MetadataProvider {
     }
     if (options?.original_language && type !== 'ANIME') {
       params.append('with_original_language', options.original_language);
+    }
+    if (options?.page && options.page > 1) {
+      params.append('page', String(options.page));
+    }
+    if (options?.vote_count_gte !== undefined) {
+      params.append('vote_count.gte', String(options.vote_count_gte));
+    }
+    if (options?.vote_average_gte !== undefined) {
+      params.append('vote_average.gte', String(options.vote_average_gte));
     }
 
     const query = params.toString();
@@ -208,6 +224,7 @@ export class TMDBAdapter implements MetadataProvider {
       }
 
       const cast = data.credits?.cast?.slice(0, 16).map((c: any) => ({
+        id: c.id ? String(c.id) : undefined,
         name: c.name,
         character: c.character,
         profilePath: c.profile_path,
@@ -216,6 +233,7 @@ export class TMDBAdapter implements MetadataProvider {
       const crew = data.credits?.crew?.filter((c: any) =>
         c.job === 'Director' || c.job === 'Executive Producer' || c.job === 'Writer' || c.job === 'Screenplay'
       ).slice(0, 8).map((c: any) => ({
+        id: c.id ? String(c.id) : undefined,
         name: c.name,
         job: c.job,
         profilePath: c.profile_path,
@@ -402,6 +420,72 @@ export class TMDBAdapter implements MetadataProvider {
     } catch (error) {
       console.error(`Failed to fetch similar for ${externalId}:`, error);
       return [];
+    }
+  }
+
+  async getPersonDetails(personId: string): Promise<ProviderPersonDetails | null> {
+    try {
+      const response = await this.fetchWithRetry(`/person/${personId}?append_to_response=combined_credits`);
+      const data = await response.json();
+      if (!data || !data.id || !data.name) return null;
+
+      const rawCast = Array.isArray(data.combined_credits?.cast) ? data.combined_credits.cast : [];
+      const rawCrew = Array.isArray(data.combined_credits?.crew) ? data.combined_credits.crew : [];
+
+      const seen = new Set<string>();
+      const credits: ProviderPersonCreditItem[] = [];
+
+      const pushCredit = (item: any, roleType: 'cast' | 'crew') => {
+        if (!item?.id || !item?.poster_path) return;
+        const isTv = item.media_type === 'tv';
+        const isAnime =
+          isTv &&
+          item.original_language === 'ja' &&
+          Array.isArray(item.genre_ids) &&
+          item.genre_ids.includes(16);
+        const type: MediaType = isAnime ? MediaType.ANIME : isTv ? MediaType.SERIES : MediaType.MOVIE;
+        const key = `${type}-${item.id}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+
+        const dateStr = item.release_date || item.first_air_date;
+        const parsedYear = dateStr ? new Date(dateStr).getFullYear() : null;
+
+        credits.push({
+          id: String(item.id),
+          title: item.title || item.name || 'Untitled',
+          type,
+          posterPath: item.poster_path,
+          year: parsedYear && !Number.isNaN(parsedYear) ? parsedYear : null,
+          character: roleType === 'cast' ? item.character || undefined : undefined,
+          job: roleType === 'crew' ? item.job || undefined : undefined,
+          rating: typeof item.vote_average === 'number' ? item.vote_average : undefined,
+          popularity: typeof item.popularity === 'number' ? item.popularity : 0,
+        });
+      };
+
+      const sortedRawCast = [...rawCast].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+      const sortedRawCrew = [...rawCrew].sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+
+      for (const item of sortedRawCast) pushCredit(item, 'cast');
+      for (const item of sortedRawCrew) pushCredit(item, 'crew');
+
+      return {
+        id: String(data.id),
+        name: data.name,
+        biography: data.biography || '',
+        birthday: data.birthday || null,
+        deathday: data.deathday || null,
+        placeOfBirth: data.place_of_birth || null,
+        knownForDepartment: data.known_for_department || 'Acting',
+        profilePath: data.profile_path || null,
+        popularity: typeof data.popularity === 'number' ? data.popularity : 0,
+        alsoKnownAs: Array.isArray(data.also_known_as) ? data.also_known_as.slice(0, 6) : [],
+        credits: credits.slice(0, 48),
+      };
+    } catch (error) {
+      console.error(`Failed to fetch person details for ${personId}:`, error);
+      return null;
     }
   }
 }

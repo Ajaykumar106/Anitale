@@ -18,12 +18,27 @@ export function PersonalizedHomeFeeds() {
   const [feeds, setFeeds] = useState<Feeds | null>(null);
 
   useEffect(() => {
-    fetch('/api/recommendations/home?limit=10')
-      .then(res => res.json())
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+
+    fetch('/api/recommendations/home?limit=10', { signal: controller.signal })
+      .then(res => (res.ok ? res.json() : null))
       .then(data => {
-        if (!data.error) setFeeds(data);
+        if (data && !data.error) {
+          setFeeds(data);
+        } else {
+          setFeeds({ trending: [], mightLike: [], gems: [], continueWatching: [] });
+        }
       })
-      .catch(console.error);
+      .catch(() => {
+        setFeeds({ trending: [], mightLike: [], gems: [], continueWatching: [] });
+      })
+      .finally(() => clearTimeout(timer));
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, []);
 
   if (!feeds) {

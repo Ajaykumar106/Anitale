@@ -533,6 +533,201 @@ export const EDITORIAL_GUIDES: EditorialGuide[] = [
       },
     ],
   },
+  {
+    slug: 'dc-movies-chronological-watch-order',
+    title: 'DC Movies Complete Watch Order (2026): DCEU, Standalone Batman & James Gunn DCU',
+    subtitle: 'Confused by Batman, Superman, Joker, and James Gunn’s new DC Universe? Follow this exact chronological and release-order roadmap.',
+    category: 'Watch Order',
+    readTime: '7 min read',
+    updatedAt: 'December 2026',
+    author: 'Anitale Editorial Desk',
+    coverImage: 'https://image.tmdb.org/t/p/w1280/b0PlSFdDwbyK0cf5RxwDpaOJQvQ.jpg',
+    keywords: ['DC', 'DC movies watch order', 'DCEU', 'DCU', 'Batman', 'Superman', 'Justice League', 'DC Hindi OTT'],
+    relatedMediaTitle: 'The Batman',
+    relatedMediaHref: '/search?q=DC',
+    summary: 'DC spans three major continuities: standalone classics (The Dark Knight Trilogy, Matt Reeves’ The Batman, Joker), the Zack Snyder / DCEU era (Man of Steel through Aquaman 2), and James Gunn’s rebooted DCU (Creature Commandos & Superman). Start with standalone hits or follow the full timeline below.',
+    quickVerdict: [
+      { label: 'Core DCEU Era', value: '15 Theatrical Films' },
+      { label: 'New DCU Chapter 1', value: 'Gods and Monsters (2024+)' },
+      { label: 'Best Starting Point', value: 'The Batman (2022) or Man of Steel' },
+      { label: 'OTT in India', value: 'JioCinema / Prime Video / Netflix' },
+    ],
+    sections: [
+      {
+        id: 'standalone-essentials',
+        heading: '1. Best Standalone DC Stories (No Homework Needed)',
+        paragraphs: [
+          'If you want elite superhero cinema without tracking 15 connected films, start with Christopher Nolan’s Dark Knight Trilogy or Matt Reeves’ grounded noir detective take in The Batman (2022).',
+          'Both exist in self-contained universes and remain available with Hindi, Tamil, Telugu, and English audio tracks across major Indian streaming platforms.',
+        ],
+        bullets: [
+          'Batman Begins (2005) → The Dark Knight (2008) → The Dark Knight Rises (2012)',
+          'Joker (2019) — Oscar-winning standalone origin study',
+          'The Batman (2022) → The Penguin (2024 HBO Series)',
+        ],
+      },
+      {
+        id: 'dceu-snyder-timeline',
+        heading: '2. Complete DCEU Chronological Order (Snyder Era)',
+        paragraphs: [
+          'For fans wanting the interconnected Justice League arc, watch Man of Steel first, followed by Zack Snyder’s Justice League (the 4-hour director’s cut replaces the 2017 theatrical version), Peacemaker Season 1, and The Flash.',
+        ],
+        bullets: [
+          'Wonder Woman (1918 setting) → Wonder Woman 1984 (1984 setting)',
+          'Man of Steel (2013) → Batman v Superman: Dawn of Justice Ultimate Edition (2016)',
+          'Suicide Squad (2016) → Birds of Prey (2020) → Aquaman (2018)',
+          'Shazam! (2019) → Zack Snyder’s Justice League (2021)',
+          'The Suicide Squad (2021) → Peacemaker S1 → Black Adam → Shazam 2 → The Flash → Blue Beetle → Aquaman 2',
+        ],
+      },
+      {
+        id: 'new-dcu-reboot',
+        heading: '3. James Gunn’s New DCU (Chapter 1: Gods and Monsters)',
+        paragraphs: [
+          'The Flash reset the timeline into James Gunn’s unified DC Universe. Everything moving forward connects movies, animated shows, and live-action series with consistent cast continuity.',
+        ],
+        bullets: [
+          'Creature Commandos (Animated Series — DCU Kickoff)',
+          'Superman (2025) & Peacemaker Season 2',
+          'Supergirl: Woman of Tomorrow & Lanterns',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: 'Do I need to watch older DCEU movies before James Gunn’s Superman?',
+        answer: 'No. Gunn’s DCU serves as a clean jumping-on point while carrying over selected storylines like The Suicide Squad and Peacemaker.',
+      },
+    ],
+  },
+  {
+    slug: 'bleach-watch-order-without-filler',
+    title: 'Bleach Watch Order Without Filler: Exact Canon Episodes & TYBW Roadmap',
+    subtitle: 'Cut nearly 45% of bloated filler arcs out of original Bleach so you can speed smoothly into Thousand-Year Blood War.',
+    category: 'Watch Order',
+    readTime: '6 min read',
+    updatedAt: 'December 2026',
+    author: 'Anitale Editorial Desk',
+    coverImage: 'https://image.tmdb.org/t/p/w1280/o0NsbcIvsllg6CJX0FBFY8wWbsn.jpg',
+    keywords: ['Bleach watch order', 'Bleach filler list', 'Bleach TYBW', 'Thousand-Year Blood War', 'anime guide'],
+    relatedMediaTitle: 'Bleach',
+    relatedMediaHref: '/search?q=Bleach',
+    summary: 'Original Bleach (2004–2012) has 163 filler episodes out of 366—almost half the show. Skipping the Bount, New Captain Amagai, and Zanpakuto Rebellion fillers drops your binge from 140 hours down to crisp Soul Society, Arrancar, and Fullbring canon before the movie-grade Thousand-Year Blood War anime.',
+    quickVerdict: [
+      { label: 'Original Episodes', value: '366 (Watch 203 Canon)' },
+      { label: 'Time Saved', value: '60+ Hours' },
+      { label: 'Sequel', value: 'Bleach: TYBW (2022–Present)' },
+      { label: 'OTT Platforms', value: 'JioHotstar / Netflix / Crunchyroll' },
+    ],
+    sections: [
+      {
+        id: 'canon-episode-ranges',
+        heading: 'Exact Canon Episode Ranges to Watch',
+        paragraphs: [
+          'Follow these verified canon blocks from Ichigo’s Soul Reaper awakening straight into the Hueco Mundo invasion and Lost Agent arc.',
+        ],
+        bullets: [
+          'Canon Block 1: Episodes 1–32, 34–49, 51–63 (Substitute & Soul Society Arcs)',
+          'SKIP: Episodes 64–108 (Bount Filler Arc)',
+          'Canon Block 2: Episodes 109–127, 138–146, 150–167 (Arrancar Arrival & Hueco Mundo)',
+          'SKIP: Episodes 168–189 (New Captain Shusuke Amagai Filler)',
+          'Canon Block 3: Episodes 190–203, 206–212, 215–226 (Fake Karakura Town)',
+          'SKIP: Episodes 227–265 (Zanpakuto Unknown Tales Filler — watch later as bonus only)',
+          'Canon Block 4: Episodes 266–286, 288–297, 300–302, 306–310, 342–366 (Ulquiorra Climax & Fullbring)',
+          'Continue Directly: Bleach: Thousand-Year Blood War Parts 1, 2, 3 & 4 (100% Canon)',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: 'Are any Bleach movies canon?',
+        answer: 'Memories of Nobody (Movie 1) introduces concepts briefly referenced in TYBW, making it a fun optional watch after Soul Society.',
+      },
+    ],
+  },
+  {
+    slug: 'dragon-ball-complete-watch-order',
+    title: 'Dragon Ball Watch Order (2026): Dragon Ball, Z Kai, Super, Broly & Daima',
+    subtitle: 'Should you watch DBZ or Z Kai, and where do the Super movies and Dragon Ball Daima fit? Full canonical order inside.',
+    category: 'Watch Order',
+    readTime: '6 min read',
+    updatedAt: 'December 2026',
+    author: 'Anitale Editorial Desk',
+    coverImage: 'https://image.tmdb.org/t/p/w1280/yF1eOkaYvwiORauRCPWznV9xVvi.jpg',
+    keywords: ['Dragon Ball watch order', 'Dragon Ball Z Kai', 'Dragon Ball Super', 'Dragon Ball Daima', 'Goku'],
+    relatedMediaTitle: 'Dragon Ball',
+    relatedMediaHref: '/search?q=Dragon+Ball',
+    summary: 'Choosing Dragon Ball Z Kai over the 291-episode original Z saves 124 filler episodes while staying closer to Akira Toriyama’s manga pacing. Combine that with Dragon Ball Super, DBS: Broly, DBS: Super Hero, and Dragon Ball Daima for the complete Goku Saga.',
+    quickVerdict: [
+      { label: 'Classic Start', value: 'Dragon Ball (153 Eps)' },
+      { label: 'Best Z Version', value: 'DBZ Kai (167 Eps)' },
+      { label: 'Latest Series', value: 'Dragon Ball Daima / Super' },
+      { label: 'Hindi Availability', value: 'Cartoon Network / Crunchyroll' },
+    ],
+    sections: [
+      {
+        id: 'goku-chronology',
+        heading: 'Canonical Goku Watch Order',
+        paragraphs: [
+          'Watching original Dragon Ball first makes Vegeta, Piccolo, and Frieza moments hit infinitely harder because you see Goku grow from a tailed kid into Earth’s protector.',
+        ],
+        bullets: [
+          '1. Dragon Ball (Episodes 1–153) — Young Goku & World Tournaments',
+          '2. Dragon Ball Z Kai (Episodes 1–167) — Saiyan, Frieza, Cell & Majin Buu Sagas',
+          '3. Dragon Ball Daima (Set immediately after Buu Saga, before Beerus arrives)',
+          '4. Dragon Ball Super (Episodes 1–131 — Battle of Gods through Tournament of Power)',
+          '5. Dragon Ball Super: Broly (Movie) → Dragon Ball Super: Super Hero (Movie)',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is Dragon Ball GT canon?',
+        answer: 'No, GT is an anime-original side timeline. However, SSJ4 fans still love watching it separately after finishing Z.',
+      },
+    ],
+  },
+  {
+    slug: 'harry-potter-watch-order-guide',
+    title: 'Harry Potter Movies in Order (2026) + Fantastic Beasts Chronological Guide',
+    subtitle: 'All 8 Hogwarts films plus Fantastic Beasts in exact chronological sequence with Indian OTT streaming details.',
+    category: 'Hindi OTT Guide',
+    readTime: '5 min read',
+    updatedAt: 'December 2026',
+    author: 'Anitale Editorial Desk',
+    coverImage: 'https://image.tmdb.org/t/p/w1280/wuMc08IPKEatf9rnMNXvIDxqP4W.jpg',
+    keywords: ['Harry Potter watch order', 'Harry Potter Hindi', 'Wizarding World', 'Fantastic Beasts', 'JioCinema'],
+    relatedMediaTitle: 'Harry Potter',
+    relatedMediaHref: '/search?q=Harry+Potter',
+    summary: 'Whether it is a winter marathon in Hindi or English, release order preserves every twist in the Wizarding World. Here is the clean 8-film Hogwarts sequence followed by the 1920s Fantastic Beasts prequels.',
+    quickVerdict: [
+      { label: 'Core Hogwarts Films', value: '8 Movies (19h 39m)' },
+      { label: 'Prequel Trilogy', value: 'Fantastic Beasts (3 Films)' },
+      { label: 'Hindi OTT in India', value: 'JioCinema / Prime Video' },
+      { label: 'Best Order', value: 'Harry Potter 1–8 First' },
+    ],
+    sections: [
+      {
+        id: 'hogwarts-order',
+        heading: 'All 8 Harry Potter Movies in Release Order',
+        paragraphs: [
+          'Always watch the main eight Harry Potter movies first before starting Fantastic Beasts, because Hogwarts history spoils major prequel reveals if inverted.',
+        ],
+        bullets: [
+          '1. Philosopher’s Stone (2001) • 2. Chamber of Secrets (2002)',
+          '3. Prisoner of Azkaban (2004) • 4. Goblet of Fire (2005)',
+          '5. Order of the Phoenix (2007) • 6. Half-Blood Prince (2009)',
+          '7. Deathly Hallows Part 1 (2010) • 8. Deathly Hallows Part 2 (2011)',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        question: 'Where can I stream Harry Potter in Hindi?',
+        answer: 'In India, the complete 8-movie collection rotates between JioCinema (JioHotstar) and Amazon Prime Video with Hindi, Tamil, Telugu, and English audio.',
+      },
+    ],
+  },
 ];
 
 export function getGuideBySlug(slug: string): EditorialGuide | undefined {
@@ -553,6 +748,10 @@ export function findRelatedGuide(title: string): EditorialGuide | undefined {
     if (normalized.includes('jujutsu kaisen') && g.slug.includes('jujutsu-kaisen')) return true;
     if ((normalized.includes('attack on titan') || normalized.includes('shingeki')) && g.slug.includes('attack-on-titan')) return true;
     if ((normalized.includes('avengers') || normalized.includes('spider-man') || normalized.includes('iron man') || normalized.includes('captain america')) && g.slug.includes('mcu-chronological')) return true;
+    if ((normalized.includes('batman') || normalized.includes('superman') || normalized.includes('joker') || normalized.includes('aquaman') || normalized.includes('justice league') || normalized.includes('flash') || normalized.includes('dc ')) && g.slug.includes('dc-movies')) return true;
+    if (normalized.includes('bleach') && g.slug.includes('bleach')) return true;
+    if ((normalized.includes('dragon ball') || normalized.includes('goku')) && g.slug.includes('dragon-ball')) return true;
+    if (normalized.includes('harry potter') && g.slug.includes('harry-potter')) return true;
     return false;
   });
 }

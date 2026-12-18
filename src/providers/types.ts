@@ -27,8 +27,8 @@ export interface ProviderMediaDetails extends ProviderMediaResult {
   budget?: number;
   revenue?: number;
   credits?: {
-    cast: { name: string; character: string; profilePath?: string }[];
-    crew: { name: string; job: string; profilePath?: string }[];
+    cast: { id?: string; name: string; character: string; profilePath?: string }[];
+    crew: { id?: string; name: string; job: string; profilePath?: string }[];
   };
   seasons?: {
     seasonNumber: number;
@@ -36,6 +36,32 @@ export interface ProviderMediaDetails extends ProviderMediaResult {
     episodeCount: number;
     posterPath: string | null;
   }[];
+}
+
+export interface ProviderPersonCreditItem {
+  id: string;
+  title: string;
+  type: MediaType;
+  posterPath: string | null;
+  year: number | null;
+  character?: string;
+  job?: string;
+  rating?: number;
+  popularity?: number;
+}
+
+export interface ProviderPersonDetails {
+  id: string;
+  name: string;
+  biography: string;
+  birthday: string | null;
+  deathday: string | null;
+  placeOfBirth: string | null;
+  knownForDepartment: string;
+  profilePath: string | null;
+  popularity: number;
+  alsoKnownAs: string[];
+  credits: ProviderPersonCreditItem[];
 }
 
 export interface ProviderEpisodeDetails {

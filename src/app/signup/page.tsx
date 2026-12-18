@@ -6,6 +6,7 @@ import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { Mail, Lock, Loader2, ArrowRight } from 'lucide-react';
 
 export default function SignupPage() {
@@ -63,12 +64,25 @@ export default function SignupPage() {
 
       <div className="w-full max-w-md relative z-10 animate-in fade-in zoom-in duration-700 ease-out">
         <div className="backdrop-blur-xl bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/10 p-8 sm:p-10 rounded-3xl shadow-2xl">
-          <div className="flex flex-col space-y-3 text-center mb-10">
+          <div className="flex flex-col space-y-2 text-center mb-7">
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Create an account</h1>
-            <p className="text-sm text-muted-foreground">Sign up to start tracking your media</p>
+            <p className="text-sm text-muted-foreground">Continue with Google or create an email login</p>
           </div>
-          
-          <form onSubmit={handleSubmit} className="space-y-6">
+
+          <div className="space-y-5">
+            <GoogleSignInButton label="Sign up with Google" />
+
+            <div className="relative flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-black/10 dark:border-white/10" />
+              </div>
+              <span className="relative bg-background px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground rounded-full">
+                or email &amp; password
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-6 mt-5">
             <div className="space-y-4">
               <div className="space-y-2 relative group">
                 <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-foreground transition-colors z-10">

@@ -22,23 +22,23 @@ export function MediaCard({ id, title, type, posterPath, year, rating, priority,
   const route = type === MediaType.MOVIE ? `/movie/${slug}-${id}` : type === MediaType.SERIES ? `/show/${slug}-${id}` : `/anime/${slug}-${id}`;
 
   return (
-    <Link href={route} className={`group relative flex flex-col space-y-2 rounded-md transition-transform duration-300 hover:scale-105 active:scale-95 ${className || ''}`}>
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md shadow-sm">
+    <Link href={route} className={`group relative flex flex-col space-y-2 rounded-xl transition-all duration-300 ease-out hover:-translate-y-1 active:scale-[0.97] ${className || ''}`}>
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted shadow-sm transition-shadow duration-300 group-hover:shadow-xl group-hover:border-primary/40">
         <PosterImage
           src={posterPath}
           alt={title}
           priority={priority}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
         {showDismiss && internalId && <DismissButton mediaId={internalId} />}
         {rating !== undefined && (
-          <div className="absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-xs font-bold text-white backdrop-blur-md">
+          <div className="absolute top-2 right-2 rounded-md bg-black/75 px-1.5 py-0.5 text-xs font-bold text-white backdrop-blur-md shadow-sm">
             ★ {rating.toFixed(1)}
           </div>
         )}
       </div>
-      <div className="flex flex-col space-y-0.5">
-        <h3 className="line-clamp-1 text-sm font-semibold text-foreground group-hover:text-primary">
+      <div className="flex flex-col space-y-0.5 px-0.5">
+        <h3 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
           {title}
         </h3>
         <p className="text-xs text-muted-foreground">

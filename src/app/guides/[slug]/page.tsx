@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { EDITORIAL_GUIDES, getGuideBySlug } from '@/data/guides';
 import { InteractiveChecklist } from '@/components/guides/InteractiveChecklist';
-import { SpoilerBlock } from '@/components/guides/SpoilerBlock';
+import { ReadMoreSection } from '@/components/guides/ReadMoreSection';
 import { ArrowLeft, BookOpen, Calendar, Clock, HelpCircle, Search, Tv, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -204,31 +204,18 @@ export default async function GuideDetailPage({
       </section>
 
       {/* Main Editorial Sections */}
-      <div className="space-y-10">
-        {guide.sections.map((section) => (
-          <section key={section.id} id={section.id} className="space-y-4 scroll-mt-20">
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-              {section.heading}
-            </h2>
-            <div className="space-y-4 text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {section.paragraphs.map((p, i) => (
-                <p key={i}>{p}</p>
-              ))}
-            </div>
-            {section.bullets && section.bullets.length > 0 && (
-              <ul className="space-y-2.5 rounded-2xl border border-border bg-card p-5">
-                {section.bullets.map((bullet, i) => (
-                  <li key={i} className="flex items-start gap-3 text-sm sm:text-base text-foreground">
-                    <span className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {section.spoilerTitle && section.spoilerBody && (
-              <SpoilerBlock title={section.spoilerTitle} body={section.spoilerBody} />
-            )}
-          </section>
+      <div className="space-y-6">
+        {guide.sections.map((section, idx) => (
+          <ReadMoreSection
+            key={section.id}
+            id={section.id}
+            heading={section.heading}
+            paragraphs={section.paragraphs}
+            bullets={section.bullets}
+            spoilerTitle={section.spoilerTitle}
+            spoilerBody={section.spoilerBody}
+            defaultOpen={idx === 0}
+          />
         ))}
       </div>
 

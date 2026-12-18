@@ -13,6 +13,7 @@ import {
   Tv,
   Users,
   X,
+  Shuffle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +29,7 @@ interface MatchTonightClientProps {
   initialType?: string;
   initialMood?: string;
   initialLang?: string;
+  initialPage?: number;
   friendPicks?: string[];
 }
 
@@ -64,11 +66,15 @@ export function MatchTonightClient({
   initialType = 'MOVIE',
   initialMood = 'all',
   initialLang = 'all',
+  initialPage,
   friendPicks = [],
 }: MatchTonightClientProps) {
   const [mediaType, setMediaType] = useState(initialType);
   const [mood, setMood] = useState(initialMood);
   const [lang, setLang] = useState(initialLang);
+  const [deckPage, setDeckPage] = useState<number | undefined>(initialPage);
+  const [resolvedPage, setResolvedPage] = useState<number>(initialPage || 1);
+  const [seenIds, setSeenIds] = useState<string[]>([]);
   const [items, setItems] = useState<MatchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
@@ -84,12 +90,20 @@ export function MatchTonightClient({
       setIndex(0);
       setLikedIds([]);
       try {
-        const res = await fetch(
-          `/api/match?type=${encodeURIComponent(mediaType)}&mood=${encodeURIComponent(mood)}&lang=${encodeURIComponent(lang)}`
-        );
+        const params = new URLSearchParams({
+          type: mediaType,
+          mood,
+          lang,
+        });
+        if (deckPage) params.set('page', String(deckPage));
+        if (!isDuoChallenge && seenIds.length > 0) {
+          params.set('exclude', seenIds.slice(-36).join(','));
+        }
+        const res = await fetch(`/api/match?${params.toString()}`);
         const data = await res.json();
         if (active) {
           setItems(Array.isArray(data.items) ? data.items : []);
+          if (typeof data.page === 'number') setResolvedPage(data.page);
         }
       } catch {
         if (active) setItems([]);
@@ -101,7 +115,7 @@ export function MatchTonightClient({
     return () => {
       active = false;
     };
-  }, [mediaType, mood, lang]);
+  }, [mediaType, mood, lang, deckPage, isDuoChallenge, seenIds]);
 
   const currentItem = items[index];
   const isFinished = !loading && items.length > 0 && index >= items.length;
@@ -126,11 +140,18 @@ export function MatchTonightClient({
     setIndex((prev) => prev + 1);
   };
 
+  const handleShuffleDeck = () => {
+    const currentBatchIds = items.map((i) => i.externalId);
+    setSeenIds((prev) => Array.from(new Set([...prev, ...currentBatchIds])).slice(-48));
+    setDeckPage((prev) => ((prev ?? resolvedPage) % 6) + 1);
+  };
+
   const handleCopyShareLink = async () => {
     const params = new URLSearchParams({
       type: mediaType,
       mood,
       lang,
+      page: String(resolvedPage),
       picks: likedIds.join(','),
     });
     const shareUrl = `${window.location.origin}/match?${params.toString()}`;
@@ -260,12 +281,27 @@ export function MatchTonightClient({
         <div className="max-w-md mx-auto space-y-5">
           <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
             <span>
-              Card {index + 1} of {items.length}
+              Card {index + 1} of {items.length} • Deck #{resolvedPage}
             </span>
-            <span>{likedIds.length} Shortlisted</span>
+            <div className="flex items-center gap-3">
+              <span>{likedIds.length} Shortlisted</span>
+              {!isDuoChallenge && (
+                <button
+                  type="button"
+                  onClick={handleShuffleDeck}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-bold text-primary hover:border-primary/50 transition-colors"
+                >
+                  <Shuffle className="w-3 h-3" />
+                  New Deck
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="relative rounded-3xl overflow-hidden border border-white/15 bg-zinc-950 shadow-2xl">
+          <div
+            key={currentItem.externalId}
+            className="relative rounded-3xl overflow-hidden border border-border bg-zinc-950 shadow-2xl animate-scale-in"
+          >
             <div className="aspect-[2/3] max-h-[460px] w-full relative bg-zinc-900">
               {currentItem.posterPath ? (
                 <img
@@ -342,6 +378,17 @@ export function MatchTonightClient({
                   {copied ? 'Link Copied!' : 'Challenge Friend on WhatsApp'}
                 </Button>
               )}
+              {!isDuoChallenge && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleShuffleDeck}
+                  className="gap-2 rounded-xl border-primary/40 text-primary hover:bg-primary/10"
+                >
+                  <Shuffle className="w-4 h-4" />
+                  Load Fresh Deck
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -352,7 +399,7 @@ export function MatchTonightClient({
                 className="gap-2 rounded-xl"
               >
                 <RotateCcw className="w-4 h-4" />
-                Swipe Again
+                Swipe Same Deck
               </Button>
             </div>
           </div>

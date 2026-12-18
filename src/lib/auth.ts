@@ -2,6 +2,7 @@ import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from './prisma';
+import { neonAuth } from './neon-auth';
 import bcrypt from 'bcryptjs';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -16,7 +17,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: 'Email', type: 'text', placeholder: 'jsmith@example.com' },
         password: { label: 'Password', type: 'password' }
       },
-      async authorize(credentials, req) {
+      async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
         const user = await prisma.user.findUnique({
@@ -39,7 +40,52 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
         };
       }
-    })
+    }),
+    CredentialsProvider({
+      id: 'neon-google',
+      name: 'Google',
+      credentials: {},
+      async authorize() {
+        try {
+          const { data: neonSession } = await neonAuth.getSession();
+          const email = neonSession?.user?.email;
+          if (!email) return null;
+
+          const existing = await prisma.user.findUnique({
+            where: { email },
+          });
+
+          const user = existing
+            ? await prisma.user.update({
+                where: { id: existing.id },
+                data: {
+                  name: existing.name || neonSession.user.name || undefined,
+                  image: existing.image || neonSession.user.image || undefined,
+                  emailVerified: existing.emailVerified || new Date(),
+                },
+              })
+            : await prisma.user.create({
+                data: {
+                  email,
+                  name: neonSession.user.name || email.split('@')[0],
+                  image: neonSession.user.image || undefined,
+                  emailVerified: new Date(),
+                },
+              });
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            image: user.image,
+            role: user.role,
+          };
+        } catch (error) {
+          console.error('Neon Google authorize bridge failed:', error);
+          return null;
+        }
+      },
+    }),
   ],
   callbacks: {
     jwt: async ({ token, user }) => {

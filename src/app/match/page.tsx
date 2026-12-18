@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function MatchPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; mood?: string; lang?: string; picks?: string }>;
+  searchParams: Promise<{ type?: string; mood?: string; lang?: string; picks?: string; page?: string }>;
 }) {
   const sp = await searchParams;
   const friendPicks = sp.picks
@@ -20,6 +20,8 @@ export default async function MatchPage({
         .map((s) => s.trim())
         .filter(Boolean)
     : [];
+  const parsedPage = Number.parseInt(sp.page || '', 10);
+  const initialPage = !Number.isNaN(parsedPage) && parsedPage >= 1 && parsedPage <= 20 ? parsedPage : undefined;
 
   return (
     <div className="container max-w-5xl mx-auto px-4 py-10 space-y-8">
@@ -41,6 +43,7 @@ export default async function MatchPage({
         initialType={sp.type || 'MOVIE'}
         initialMood={sp.mood || 'all'}
         initialLang={sp.lang || 'all'}
+        initialPage={initialPage}
         friendPicks={friendPicks}
       />
     </div>
