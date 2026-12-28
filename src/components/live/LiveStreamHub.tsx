@@ -19,7 +19,6 @@ import {
   Clock,
   Volume2,
   Film,
-  ArrowRight,
   Coffee,
   Flag,
   ExternalLink,
@@ -44,7 +43,6 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
   const [hasPass, setHasPass] = useState(false);
   const [theatreLightsOff, setTheatreLightsOff] = useState(false);
   const [demoStreamActive, setDemoStreamActive] = useState(false);
-  const [previewMode, setPreviewMode] = useState<'AUTO' | 'BREAK' | 'ENDED'>('AUTO');
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [demands, setDemands] = useState<DemandRequest[]>(INITIAL_DEMANDS);
   const [requestTitle, setRequestTitle] = useState(initialTitle);
@@ -85,7 +83,7 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
   }, []);
 
   const activeChannel = channels.find((c) => c.id === activeChannelId) || channels[0];
-  const broadcastState = computeBroadcastState(activeChannel, nowMs, previewMode);
+  const broadcastState = computeBroadcastState(activeChannel, nowMs, 'AUTO');
 
   const handleSubmitDemand = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,7 +155,7 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
         />
       )}
 
-      {/* Channel Selector Pills + Theatre Controls */}
+      {/* Compact Channel Selector Tabs + Lights Off */}
       <div className="flex flex-wrap items-center justify-between gap-3 relative z-50">
         <div className="flex flex-wrap gap-2">
           {channels.map((ch) => (
@@ -166,12 +164,12 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
               type="button"
               onClick={() => {
                 setActiveChannelId(ch.id);
-                setPreviewMode('AUTO');
+                setDemoStreamActive(false);
               }}
               className={cn(
-                'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all',
+                'inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all',
                 activeChannel.id === ch.id
-                  ? 'bg-primary text-primary-foreground border-primary shadow-md'
+                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                   : 'bg-card text-card-foreground border-border hover:bg-accent'
               )}
             >
@@ -187,67 +185,16 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-border bg-card p-1 text-[11px] font-semibold">
-            {(['AUTO', 'BREAK', 'ENDED'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setPreviewMode(mode)}
-                className={cn(
-                  'px-2.5 py-1 rounded-lg transition-all',
-                  previewMode === mode
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {mode === 'AUTO' ? 'Live Timer' : mode === 'BREAK' ? 'Break Screen' : 'The End'}
-              </button>
-            ))}
-          </div>
-
-          <Button
-            type="button"
-            variant={demoStreamActive ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => {
-              setPreviewMode('AUTO');
-              setDemoStreamActive((v) => !v);
-            }}
-            className="gap-1.5 rounded-xl text-xs font-bold"
-          >
-            <Play className="w-3.5 h-3.5" />
-            {demoStreamActive ? 'Stop Demo' : 'Test Cinema'}
-          </Button>
-
-          <Button
-            type="button"
-            variant={theatreLightsOff ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setTheatreLightsOff((v) => !v)}
-            className="gap-1.5 rounded-xl text-xs font-bold"
-          >
-            <Moon className="w-3.5 h-3.5" />
-            {theatreLightsOff ? 'Lights On' : 'Lights Off'}
-          </Button>
-
-          <Button
-            type="button"
-            variant={hasPass ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setHasPass((v) => !v)}
-            className="gap-1.5 rounded-xl text-xs font-bold"
-          >
-            <Crown className="w-3.5 h-3.5 text-amber-400" />
-            {hasPass ? 'Pass Unlocked' : 'Demo Pass'}
-          </Button>
-          <Link href="/premium">
-            <Button size="sm" className="gap-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-black">
-              Get Live Pass
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </Link>
-        </div>
+        <Button
+          type="button"
+          variant={theatreLightsOff ? 'default' : 'outline'}
+          size="sm"
+          onClick={() => setTheatreLightsOff((v) => !v)}
+          className="gap-1.5 rounded-xl text-xs font-bold"
+        >
+          <Moon className="w-3.5 h-3.5" />
+          {theatreLightsOff ? 'Lights On' : 'Lights Off'}
+        </Button>
       </div>
 
       {/* Main Live Cinema Banner & Timed Broadcast Stage */}
@@ -359,10 +306,10 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
                 <img
                   src={activeChannel.bannerImage}
                   alt={activeChannel.nowPlaying}
-                  className="w-full h-full object-cover"
+                  className="absolute inset-0 w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full bg-gradient-to-br from-zinc-900 to-black flex items-center justify-center">
+                <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-zinc-900 to-black flex items-center justify-center">
                   <Film className="w-16 h-16 text-zinc-700" />
                 </div>
               )}
@@ -380,23 +327,27 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
                     : 'SCHEDULED • NO VIDEO URL YET'
                   : 'UPCOMING'}
               </div>
+              {broadcastState.phase === 'UPCOMING' && broadcastState.countdownLabel && (
+                <div className="relative z-20 text-center space-y-2 bg-black/75 border border-white/15 backdrop-blur-md rounded-2xl px-6 py-4 mx-4">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                    Stream Starting In
+                  </div>
+                  <div className="text-2xl sm:text-4xl font-mono font-extrabold text-white">
+                    {broadcastState.countdownLabel}
+                  </div>
+                </div>
+              )}
               {broadcastState.phase === 'LIVE' && !activeChannel.streamEmbedUrl && (
                 <div className="relative z-20 flex flex-col items-center gap-3 p-4 text-center">
                   <Button
                     type="button"
                     size="lg"
-                    onClick={() => {
-                      setPreviewMode('AUTO');
-                      setDemoStreamActive(true);
-                    }}
+                    onClick={() => setDemoStreamActive(true)}
                     className="gap-2 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bold shadow-2xl px-6"
                   >
                     <Play className="w-4 h-4 fill-current" />
-                    Play Demo Cinema Stream
+                    Play Demo Stream
                   </Button>
-                  <span className="text-[11px] font-medium text-zinc-200 bg-black/70 px-3 py-1 rounded-full backdrop-blur-md">
-                    Admin can publish a real .mp4 / .m3u8 / YouTube URL at /admin/live
-                  </span>
                 </div>
               )}
             </>
