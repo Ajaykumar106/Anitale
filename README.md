@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Anitale
 
-## Getting Started
+Movies, TV series, and anime discovery, watch-tracking, and live-channel platform built with Next.js, Prisma, Neon PostgreSQL, Auth.js, and TMDB.
 
-First, run the development server:
+## Use Cases
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Discover trending/upcoming movies, shows, and anime with typo-tolerant search and genre/year filters
+- View media details (cast, crew, trailers, actor profiles, viewing guides, match deck)
+- Track watchlists, custom collections, episode progress, history, and continue-watching
+- Stream persistent live HLS channels with admin/public dual monitoring
+- Community reviews, ratings, user profiles, and admin moderation dashboard
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[Browser / PWA] --> APP[Next.js App Router\nsrc/app]
+    APP --> UI[Components\nsrc/components]
+    APP --> SVC[Services\nsrc/services]
+    SVC --> PRISMA[Prisma ORM\nprisma/schema.prisma]
+    PRISMA --> DB[(Neon PostgreSQL)]
+    SVC --> TMDB[TMDB API\nsrc/providers/tmdb]
+    SVC --> HLS[Live HLS Streams\nsrc/lib/liveStore.ts]
+    APP --> AUTH[Auth.js / Neon Auth\nsrc/lib/auth.ts]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Project Parts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Path | Purpose |
+|---|---|
+| `src/app/` | Routes: `/movie`, `/show`, `/anime`, `/search`, `/match`, `/live`, `/guides`, `/watchlist`, `/collections`, `/community`, `/calendar`, `/profile`, `/admin`, `/api` |
+| `src/components/` | Feature UI (`home`, `media`, `live`, `match`, `search`, `community`, `admin`, `auth`, `ui`) |
+| `src/services/` | Domain logic (`media`, `search`, `recommendations`, `releases`, `video`, `community`, `user`, `admin`, `jobs`) |
+| `src/providers/` | External integrations (`tmdb/`, `video/`) |
+| `src/lib/` | Auth, Prisma client, caching, rate limiting, RBAC, live broadcast helpers |
+| `src/data/` | Static guides and live stream seed configs |
+| `prisma/` | PostgreSQL schema (`schema.prisma`) and `seed.ts` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment Variables
 
-## Learn More
+Create `.env` with the values your deployment uses:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string (Neon) |
+| `TMDB_API_KEY` | TMDB API key for media metadata |
+| `AUTH_SECRET` / `NEXTAUTH_SECRET` | Auth.js session secret |
+| `NEON_AUTH_BASE_URL` / `NEON_AUTH_COOKIE_SECRET` | Neon Auth (Google OAuth) |
+| `NEON_AI_GATEWAY_TOKEN` | AI recommendations/features |
+| `NEXT_PUBLIC_BASE_URL` | Public app URL |
+| `CRON_SECRET` | Protects scheduled refresh endpoints |
+| `RESEND_API_KEY` | Transactional emails (optional) |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Payments (optional) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Commands
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npx prisma generate
+npm run dev          # Start dev server
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run typecheck    # TypeScript check
+npm run verify:db    # Validate & format Prisma schema
+npm run lint         # ESLint
+npm test             # Unit tests (Vitest)
+npm run test:e2e     # E2E tests (Playwright)
+npm run build        # Generate Prisma client & build production app
+npm run verify       # Run typecheck + verify:db + lint + test + build
+```
