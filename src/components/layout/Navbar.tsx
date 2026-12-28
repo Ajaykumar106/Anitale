@@ -54,8 +54,13 @@ export async function Navbar() {
             {session?.user ? (
               <>
                 {(session.user.role === 'ADMIN' || session.user.role === 'SUPER_ADMIN' || session.user.role === 'MODERATOR') && (
-                  <Link href="/admin/live" className="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 border border-red-500/30 hover:bg-red-500/25 transition-colors">
-                    Admin
+                  <Link
+                    href="/admin/live"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold px-2.5 py-1 rounded-lg bg-red-500/15 text-red-500 border border-red-500/30 hover:bg-red-500/25 transition-colors"
+                  >
+                    Admin Panel ↗
                   </Link>
                 )}
                 <NotificationBell />

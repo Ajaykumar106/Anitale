@@ -1,34 +1,38 @@
 import Link from 'next/link';
 import { auth } from '@/lib/auth';
 import { hasRole } from '@/lib/rbac';
-import { ShieldAlert, Lock, LogIn } from 'lucide-react';
+import { ShieldAlert, Lock, LogIn, ExternalLink, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { AdminSidebarNav } from '@/components/admin/AdminSidebarNav';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
 
   if (!session?.user) {
     return (
-      <div className="container max-w-lg mx-auto py-20 px-4 text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/25 flex items-center justify-center mx-auto">
-          <Lock className="w-7 h-7 text-primary" />
-        </div>
-        <h1 className="text-2xl font-extrabold text-foreground">Admin Sign In Required</h1>
-        <p className="text-sm text-muted-foreground">
-          Please sign in with an Administrator or Moderator account to manage live broadcasts, scheduled breaks, users, and media.
-        </p>
-        <div className="flex justify-center gap-3">
-          <Link href="/login?callbackUrl=/admin">
-            <Button className="gap-2 rounded-xl font-bold">
-              <LogIn className="w-4 h-4" />
-              Sign In to Admin Panel
-            </Button>
-          </Link>
-          <Link href="/live">
-            <Button variant="outline" className="rounded-xl">
-              Back to /live
-            </Button>
-          </Link>
+      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+        <div className="max-w-md w-full rounded-3xl border border-border bg-card p-8 text-center space-y-5 shadow-lg">
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/25 flex items-center justify-center mx-auto">
+            <Lock className="w-7 h-7 text-primary" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-foreground">Admin Sign In Required</h1>
+          <p className="text-sm text-muted-foreground">
+            Sign in with an Administrator account to access the standalone Admin Dashboard.
+          </p>
+          <div className="flex justify-center gap-3">
+            <Link href="/login?callbackUrl=/admin/live">
+              <Button className="gap-2 rounded-xl font-bold">
+                <LogIn className="w-4 h-4" />
+                Admin Sign In
+              </Button>
+            </Link>
+            <Link href="/">
+              <Button variant="outline" className="rounded-xl">
+                Anitale Site
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -36,47 +40,81 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!hasRole(session, 'MODERATOR')) {
     return (
-      <div className="container max-w-lg mx-auto py-20 px-4 text-center space-y-5">
-        <div className="w-14 h-14 rounded-2xl bg-destructive/10 border border-destructive/25 flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-7 h-7 text-destructive" />
+      <div className="min-h-screen flex items-center justify-center p-4 bg-background">
+        <div className="max-w-md w-full rounded-3xl border border-border bg-card p-8 text-center space-y-5 shadow-lg">
+          <div className="w-14 h-14 rounded-2xl bg-destructive/10 border border-destructive/25 flex items-center justify-center mx-auto">
+            <ShieldAlert className="w-7 h-7 text-destructive" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-foreground">Admin Role Required (403)</h1>
+          <p className="text-sm text-muted-foreground">
+            Signed in as <strong>{session.user.email}</strong> (role: <code>{session.user.role}</code>). Only <code>ADMIN</code> accounts can access this workspace.
+          </p>
+          <Link href="/">
+            <Button variant="outline" className="rounded-xl">Return to Anitale</Button>
+          </Link>
         </div>
-        <h1 className="text-2xl font-extrabold text-foreground">Admin Role Required (403)</h1>
-        <p className="text-sm text-muted-foreground">
-          Signed in as <strong>{session.user.email}</strong> (role: <code>{session.user.role}</code>). Only accounts with <code>MODERATOR</code> or <code>ADMIN</code> role can access this panel.
-        </p>
-        <Link href="/">
-          <Button variant="outline" className="rounded-xl">Return Home</Button>
-        </Link>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-[80vh] flex-col md:flex-row gap-6 container py-8 px-4">
-      <aside className="w-full md:w-64 shrink-0 flex flex-col space-y-4">
-        <div className="bg-card border border-border p-4 rounded-xl">
-          <h2 className="font-semibold text-lg">Admin Panel</h2>
-          <p className="text-sm text-muted-foreground">Welcome back, {session.user.name || session.user.email}</p>
-          <div className="mt-2 inline-flex items-center rounded-full border border-border px-2.5 py-0.5 text-xs font-semibold">
-            {session.user.role}
+    <div className="min-h-screen flex flex-col bg-muted/20">
+      {/* Standalone Admin Dashboard Topbar (completely separate from Anitale site nav) */}
+      <header className="sticky top-0 z-50 border-b border-border bg-card/95 backdrop-blur">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link href="/admin/live" className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white shadow-sm">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <span className="font-extrabold text-sm sm:text-base tracking-tight text-foreground">
+                Admin Dashboard
+              </span>
+            </Link>
+            <span className="hidden sm:inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-[11px] font-bold text-muted-foreground">
+              {session.user.role}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden md:inline text-xs text-muted-foreground">
+              {session.user.name || session.user.email}
+            </span>
+            <ThemeToggle />
+            <Link
+              href="/live"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background hover:bg-accent px-3 py-1.5 text-xs font-bold text-foreground transition-colors"
+            >
+              Anitale Live
+              <ExternalLink className="w-3.5 h-3.5 text-primary" />
+            </Link>
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground hover:opacity-90 transition-opacity"
+            >
+              Public Site
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
+      </header>
 
-        <nav className="flex flex-col space-y-1">
-          <Link href="/admin" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm">Dashboard</Link>
-          <Link href="/admin/live" className="px-3 py-2 rounded-md hover:bg-accent font-semibold text-sm text-red-500">Live Broadcast Control</Link>
-          <Link href="/admin/users" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm">User Management</Link>
-          <Link href="/admin/media" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm">Media &amp; Providers</Link>
-          <Link href="/admin/analytics" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm">Product Analytics</Link>
-          <Link href="/admin/health" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm">System Health</Link>
-          <Link href="/admin/jobs" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm text-muted-foreground">Background Jobs</Link>
-          <Link href="/admin/audit" className="px-3 py-2 rounded-md hover:bg-accent font-medium text-sm text-muted-foreground">Audit Logs</Link>
-        </nav>
-      </aside>
+      {/* Admin Body Layout */}
+      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row gap-6">
+        <aside className="w-full md:w-56 shrink-0">
+          <div className="md:sticky md:top-20 rounded-2xl border border-border bg-card p-3 shadow-xs">
+            <AdminSidebarNav />
+          </div>
+        </aside>
 
-      <main className="flex-1 border border-border rounded-xl p-6 bg-card">
-        {children}
-      </main>
+        <main className="flex-1 min-w-0 rounded-2xl border border-border bg-card p-5 sm:p-7 shadow-xs">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

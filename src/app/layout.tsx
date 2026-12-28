@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Footer } from "@/components/layout/Footer";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 
 
 const inter = Inter({ subsets: ["latin"] });
@@ -87,12 +88,13 @@ export default function RootLayout({
         className={`${inter.className} min-h-screen bg-background text-foreground font-sans antialiased transition-colors duration-200`}
       >
         <SessionProviderWrapper>
-          <div className="relative flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-            <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <BottomNav />
-          </div>
+          <SiteChrome
+            navbar={<Navbar />}
+            footer={<Footer />}
+            bottomNav={<BottomNav />}
+          >
+            {children}
+          </SiteChrome>
         </SessionProviderWrapper>
         <script
           dangerouslySetInnerHTML={{
