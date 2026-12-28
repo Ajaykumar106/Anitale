@@ -62,9 +62,15 @@ export function LiveVideoPlayer({
   playbackOffsetSeconds?: number;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const offsetRef = useRef<number>(playbackOffsetSeconds);
   const [muted, setMuted] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+
+  // Keep latest offset in a ref without triggering src reloads on every timer tick
+  useEffect(() => {
+    offsetRef.current = playbackOffsetSeconds;
+  }, [playbackOffsetSeconds]);
 
   const normalized = useMemo(() => normalizeStreamUrl(url), [url]);
 
@@ -73,10 +79,21 @@ export function LiveVideoPlayer({
     if (!video || normalized.kind === 'iframe') return;
 
     let hls: Hls | null = null;
-    const targetSrc =
-      playbackOffsetSeconds > 0 && normalized.kind === 'video'
-        ? `${normalized.url}#t=${playbackOffsetSeconds}`
-        : normalized.url;
+    let seekApplied = false;
+
+    const applyInitialSeek = () => {
+      if (seekApplied) return;
+      seekApplied = true;
+      const offset = offsetRef.current;
+      if (offset > 2 && Number.isFinite(video.duration) && video.duration > 3) {
+        const safeTime = offset < video.duration ? offset : offset % video.duration;
+        try {
+          video.currentTime = safeTime;
+        } catch {
+          // ignore seek errors before buffered range ready
+        }
+      }
+    };
 
     const tryAutoplay = () => {
       video.muted = true;
@@ -87,10 +104,16 @@ export function LiveVideoPlayer({
           setIsPlaying(true);
         })
         .catch(() => {
-          // User can click native Play or overlay button
           setIsPlaying(false);
         });
     };
+
+    const handleLoadedMetadata = () => {
+      applyInitialSeek();
+      tryAutoplay();
+    };
+
+    video.addEventListener('loadedmetadata', handleLoadedMetadata);
 
     if (normalized.kind === 'hls') {
       if (video.canPlayType('application/vnd.apple.mpegurl')) {
@@ -112,16 +135,18 @@ export function LiveVideoPlayer({
         });
       }
     } else {
-      video.src = targetSrc;
+      video.src = normalized.url;
+      video.load();
       tryAutoplay();
     }
 
     return () => {
+      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
       if (hls) {
         hls.destroy();
       }
     };
-  }, [normalized, playbackOffsetSeconds]);
+  }, [normalized.url, normalized.kind]);
 
   const toggleSound = () => {
     const video = videoRef.current;
@@ -154,6 +179,7 @@ export function LiveVideoPlayer({
         ref={videoRef}
         controls
         playsInline
+        loop={normalized.url === SAMPLE_DEMO_VIDEO_URL}
         muted={muted}
         onPlay={() => {
           setErrorMessage(null);

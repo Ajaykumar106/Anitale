@@ -57,7 +57,7 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
       fetch('/api/live/channels', { cache: 'no-store' })
         .then((r) => r.json())
         .then((d) => {
-          if (Array.isArray(d.channels) && d.channels.length > 0) {
+          if (Array.isArray(d.channels) && d.channels.length > 0 && d.persisted !== false) {
             setChannels(d.channels);
           }
         })

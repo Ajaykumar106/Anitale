@@ -1,7 +1,7 @@
 import { LIVE_CHANNELS, LiveChannel } from '@/data/liveStreams';
 import { prisma } from '@/lib/prisma';
 
-// In-memory fallback when database is unavailable (e.g., local offline dev)
+// In-memory cache & fallback when database is offline (e.g., local dev without port 5432 access)
 const channelStore: LiveChannel[] = LIVE_CHANNELS.map((c) => ({ ...c }));
 
 function mergeRow(base: LiveChannel, row: {
@@ -39,27 +39,43 @@ function mergeRow(base: LiveChannel, row: {
   };
 }
 
-export async function getLiveChannels(): Promise<LiveChannel[]> {
+export async function getLiveChannelsWithStatus(): Promise<{
+  channels: LiveChannel[];
+  persisted: boolean;
+}> {
   try {
     const rows = await Promise.race([
       prisma.liveChannelConfig.findMany(),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('LiveChannelConfig read timeout')), 800)
+        setTimeout(() => reject(new Error('LiveChannelConfig read timeout')), 4500)
       ),
     ]);
 
     if (!rows || rows.length === 0) {
-      return channelStore.map((c) => ({ ...c }));
+      return { channels: channelStore.map((c) => ({ ...c })), persisted: true };
     }
 
     const rowMap = new Map(rows.map((r) => [r.id, r]));
-    return channelStore.map((base) => {
+    const merged = channelStore.map((base, idx) => {
       const dbRow = rowMap.get(base.id);
-      return dbRow ? mergeRow(base, dbRow) : { ...base };
+      if (dbRow) {
+        const next = mergeRow(base, dbRow);
+        channelStore[idx] = { ...next };
+        return next;
+      }
+      return { ...base };
     });
-  } catch {
-    return channelStore.map((c) => ({ ...c }));
+
+    return { channels: merged, persisted: true };
+  } catch (err) {
+    console.warn('getLiveChannels DB fallback:', (err as Error)?.message);
+    return { channels: channelStore.map((c) => ({ ...c })), persisted: false };
   }
+}
+
+export async function getLiveChannels(): Promise<LiveChannel[]> {
+  const { channels } = await getLiveChannelsWithStatus();
+  return channels;
 }
 
 export async function updateLiveChannel(

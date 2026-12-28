@@ -1,9 +1,17 @@
 import { NextResponse } from 'next/server';
-import { getLiveChannels } from '@/lib/liveStore';
+import { getLiveChannelsWithStatus } from '@/lib/liveStore';
 
 export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET() {
-  const channels = await getLiveChannels();
-  return NextResponse.json({ channels });
+  const { channels, persisted } = await getLiveChannelsWithStatus();
+  return NextResponse.json(
+    { channels, persisted },
+    {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      },
+    }
+  );
 }
