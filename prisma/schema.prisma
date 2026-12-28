@@ -728,3 +728,21 @@ model Friendship {
   @@index([userId])
   @@index([friendId])
 }
+
+model LiveChannelConfig {
+  id                   String   @id
+  name                 String
+  nowPlaying           String
+  bannerImage          String
+  audio                String
+  quality              String
+  isLive               Boolean  @default(true)
+  subscriberOnly       Boolean  @default(false)
+  scheduledStartAt     String?
+  durationMinutes      Int      @default(120)
+  breakStartMinute     Int      @default(0)
+  breakDurationMinutes Int      @default(0)
+  scheduleNote         String
+  streamEmbedUrl       String?
+  updatedAt            DateTime @updatedAt
+}

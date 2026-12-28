@@ -28,6 +28,8 @@ import {
   Play,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LiveVideoPlayer, SAMPLE_DEMO_VIDEO_URL } from '@/components/live/LiveVideoPlayer';
+import { computeBroadcastState } from '@/lib/liveBroadcast';
 
 const AUDIO_OPTIONS: DemandRequest['audio'][] = [
   'Hindi Dub',
@@ -35,83 +37,6 @@ const AUDIO_OPTIONS: DemandRequest['audio'][] = [
   'English',
   'Japanese Sub',
 ];
-
-type BroadcastPhase = 'UPCOMING' | 'LIVE' | 'BREAK' | 'ENDED';
-
-function formatTimer(totalSec: number): string {
-  const safe = Math.max(0, Math.floor(totalSec));
-  const hrs = Math.floor(safe / 3600);
-  const mins = Math.floor((safe % 3600) / 60);
-  const secs = safe % 60;
-  return `${String(hrs).padStart(2, '0')}h : ${String(mins).padStart(2, '0')}m : ${String(secs).padStart(2, '0')}s`;
-}
-
-function computeBroadcastState(
-  channel: LiveChannel,
-  nowMs: number,
-  previewMode: 'AUTO' | 'BREAK' | 'ENDED'
-): {
-  phase: BroadcastPhase;
-  countdownLabel: string | null;
-  playbackOffsetSeconds: number;
-} {
-  if (previewMode === 'BREAK') {
-    return { phase: 'BREAK', countdownLabel: '04m : 45s', playbackOffsetSeconds: 0 };
-  }
-  if (previewMode === 'ENDED') {
-    return { phase: 'ENDED', countdownLabel: null, playbackOffsetSeconds: 0 };
-  }
-
-  if (!channel.scheduledStartAt) {
-    return {
-      phase: channel.isLive ? 'LIVE' : 'UPCOMING',
-      countdownLabel: null,
-      playbackOffsetSeconds: 0,
-    };
-  }
-
-  const startMs = new Date(channel.scheduledStartAt).getTime();
-  if (isNaN(startMs)) {
-    return { phase: 'UPCOMING', countdownLabel: null, playbackOffsetSeconds: 0 };
-  }
-
-  const diffFromStartSec = Math.floor((nowMs - startMs) / 1000);
-  if (diffFromStartSec < 0) {
-    return {
-      phase: 'UPCOMING',
-      countdownLabel: formatTimer(Math.abs(diffFromStartSec)),
-      playbackOffsetSeconds: 0,
-    };
-  }
-
-  const totalDurationSec = (channel.durationMinutes || 120) * 60;
-  if (diffFromStartSec >= totalDurationSec) {
-    return { phase: 'ENDED', countdownLabel: null, playbackOffsetSeconds: 0 };
-  }
-
-  const breakStartSec = (channel.breakStartMinute || 0) * 60;
-  const breakDurSec = (channel.breakDurationMinutes || 0) * 60;
-  const breakEndSec = breakStartSec + breakDurSec;
-
-  if (breakDurSec > 0 && diffFromStartSec >= breakStartSec && diffFromStartSec < breakEndSec) {
-    return {
-      phase: 'BREAK',
-      countdownLabel: formatTimer(breakEndSec - diffFromStartSec),
-      playbackOffsetSeconds: breakStartSec,
-    };
-  }
-
-  const adjustedOffset =
-    breakDurSec > 0 && diffFromStartSec >= breakEndSec
-      ? diffFromStartSec - breakDurSec
-      : diffFromStartSec;
-
-  return {
-    phase: 'LIVE',
-    countdownLabel: formatTimer(totalDurationSec - diffFromStartSec),
-    playbackOffsetSeconds: adjustedOffset,
-  };
-}
 
 export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) {
   const [channels, setChannels] = useState<LiveChannel[]>(LIVE_CHANNELS);
@@ -128,15 +53,18 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
   const [votedIds, setVotedIds] = useState<string[]>([]);
 
   useEffect(() => {
-    fetch('/api/live/channels')
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d.channels) && d.channels.length > 0) {
-          setChannels(d.channels);
-        }
-      })
-      .catch(() => {});
+    const fetchChannels = () => {
+      fetch('/api/live/channels', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (Array.isArray(d.channels) && d.channels.length > 0) {
+            setChannels(d.channels);
+          }
+        })
+        .catch(() => {});
+    };
 
+    fetchChannels();
     fetch('/api/live/demand')
       .then((r) => r.json())
       .then((d) => {
@@ -145,6 +73,10 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
         }
       })
       .catch(() => {});
+
+    // Sync channel updates from Admin every 10s so 1-min launches auto-start without page reload
+    const channelPoll = setInterval(fetchChannels, 10000);
+    return () => clearInterval(channelPoll);
   }, []);
 
   useEffect(() => {
@@ -200,9 +132,7 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
 
   const activeUrl =
     activeChannel.streamEmbedUrl ||
-    (demoStreamActive
-      ? 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
-      : '');
+    (demoStreamActive ? SAMPLE_DEMO_VIDEO_URL : '');
   const isLocked = activeChannel.subscriberOnly && !hasPass;
 
   const toggleTheatreFullscreen = () => {
@@ -417,30 +347,13 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
             </div>
           ) : activeUrl && broadcastState.phase === 'LIVE' ? (
             /* LIVE STREAM PLAYER (Automatically stops on BREAK / ENDED even with Host PC OFF) */
-            <div className="relative z-20 w-full h-full">
-              {activeUrl.endsWith('.mp4') || activeUrl.endsWith('.m3u8') ? (
-                <video
-                  src={
-                    broadcastState.playbackOffsetSeconds > 0
-                      ? `${activeUrl}#t=${broadcastState.playbackOffsetSeconds}`
-                      : activeUrl
-                  }
-                  controls
-                  autoPlay
-                  className="w-full h-full object-contain"
-                />
-              ) : (
-                <iframe
-                  src={activeUrl}
-                  className="w-full h-full border-0"
-                  allow="autoplay; fullscreen; picture-in-picture"
-                  allowFullScreen
-                  title={activeChannel.name}
-                />
-              )}
-            </div>
+            <LiveVideoPlayer
+              url={activeUrl}
+              title={activeChannel.nowPlaying || activeChannel.name}
+              playbackOffsetSeconds={broadcastState.playbackOffsetSeconds}
+            />
           ) : (
-            /* Clean Widescreen Cinema Banner (Zero Text Clutter Inside) */
+            /* Clean Widescreen Cinema Banner (with clear 1-tap Demo Video start when no Admin URL is published yet) */
             <>
               {activeChannel.bannerImage ? (
                 <img
@@ -453,7 +366,7 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
                   <Film className="w-16 h-16 text-zinc-700" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/25 pointer-events-none" />
               <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-2 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-bold text-white">
                 <span
                   className={cn(
@@ -461,8 +374,31 @@ export function LiveStreamHub({ initialTitle = '' }: { initialTitle?: string }) 
                     broadcastState.phase === 'LIVE' ? 'bg-red-500 animate-pulse' : 'bg-amber-400'
                   )}
                 />
-                {broadcastState.phase === 'LIVE' ? 'LIVE' : 'UPCOMING'}
+                {broadcastState.phase === 'LIVE'
+                  ? activeChannel.streamEmbedUrl
+                    ? 'LIVE'
+                    : 'SCHEDULED • NO VIDEO URL YET'
+                  : 'UPCOMING'}
               </div>
+              {broadcastState.phase === 'LIVE' && !activeChannel.streamEmbedUrl && (
+                <div className="relative z-20 flex flex-col items-center gap-3 p-4 text-center">
+                  <Button
+                    type="button"
+                    size="lg"
+                    onClick={() => {
+                      setPreviewMode('AUTO');
+                      setDemoStreamActive(true);
+                    }}
+                    className="gap-2 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-bold shadow-2xl px-6"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    Play Demo Cinema Stream
+                  </Button>
+                  <span className="text-[11px] font-medium text-zinc-200 bg-black/70 px-3 py-1 rounded-full backdrop-blur-md">
+                    Admin can publish a real .mp4 / .m3u8 / YouTube URL at /admin/live
+                  </span>
+                </div>
+              )}
             </>
           )}
         </div>
